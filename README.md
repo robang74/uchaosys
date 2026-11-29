@@ -38,6 +38,10 @@ The Rubini & Foglietta's [thesis](https://github.com/robang74/working-in-progres
 
 Finally, when all the { CPU, RAM, IRQ } subsystems are intrinsically deterministic in time response, and those subsystems remains deterministic even when coupled among them, whatever they are absolutely deterministic or deterministic because the internal time resolution available by software isn't sufficient to observe jittering, then uChaoSys approach (an TRNG without any other hardware than the system itself) cannot not provide a stochastic RNG but just a pseudo RNG. Which is exactly what happens in 0°K VM. In short, uChaoSys cannot create stochastic chaos, and it is not even supposed to do it but leverage it when it exists, exfiltrating it by jittering.
 
+#### Whitening hash
+
+As non-cryptographic whitening hash, [MurMur3](https://github.com/aappleby/smhasher/wiki/MurmurHash3) has been choosen for five key-proprierties: **spreading**, even if not mathematically proved [random](https://softwareengineering.stackexchange.com/questions/49550/which-hashing-algorithm-is-best-for-uniqueness-and-speed#Randomnessification) garantee (see [1711.08797 v1](https://arxiv.org/abs/1711.08797); **overall fast**, also in 32-bit [computation](https://github.com/aappleby/smhasher/wiki/MurmurHash3#bulk-speed-test-hashing-an-8-byte-aligned-256k-block), it stands up; **well-know**, [implementation](https://github.com/aappleby/smhasher/blob/master/src/MurmurHash3.cpp) know-how is common (since 2008); **mutable**, based on *magic constants* can be [adapted](https://github.com/robang74/uchaosys/blob/v074/kdev/uchaos_dev.h#L238) to work with [tables](https://github.com/robang74/uchaosys/blob/v074/kdev/uchaos_seq.c#L135) (see umkaos32); **simplicity**, very [short](https://github.com/robang74/busybox/blob/uchaosys/patches/0012-shell-random.c-current-PRNG-requires-a-whitening-has.patch) and inspectable coding, in its original form.
+
 <br>
 
 ### μChaos minimal Linux qemu bootable system

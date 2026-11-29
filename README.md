@@ -2,13 +2,15 @@
 
 ![0KVM](docs/zero-entropy-virtual-machine.jpg)
 
-- **`(c)`** 2026 – Roberto A. Foglietta &lt;roberto.foglietta@gmail.com&gt;, CC BY-NC-ND 4.0
-
 - &nbsp;Click on the button to know how to &nbsp;[![Sponsor me](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4?style=flat&logo=github)](https://github.com/sponsors/robang74)&nbsp; this project and get in touch with me.
+
+- **`(c)`** 2026 – Roberto A. Foglietta &lt;roberto.foglietta@gmail.com&gt;, CC BY-NC-ND 4.0
 
 ### Index
 
 [Presentation](#%CE%BCchaos-minimal-linux-qemu-bootable-system) &middot; [Abstract](#Abstract) &middot; [Configuration](#Configuration) &middot; [Quick Start](#quick-start) &middot; [Information](Information) &middot; [Components](Components) &middot; [Micro Qemu](#hacked-%CE%BC-qemu) &middot; [Musl Build](#building-system) &middot; [License](#License)
+
+---
 
 ### Tests passed
 
@@ -26,7 +28,7 @@ uChaoSys is a minimal Linux system (2MB) running by a size-reduced musl-glib sta
 
 From the perspective of an elastic cloud infrastructure, light VM quickly booting is a must-to-have to scale up-down quickly. For a quick boot, the entropy-based RNG is another must-to-have, but it challenges the paradigm of entropy scarcity. Decoherence among instances and events requires good randomness, as well. uChaoSys faces all these three challenges at once. Plus, it offers a total deterministic VM (aka 0°K) to test the limit of the assumptions (falsification) and the functioning of the paradigm shift implementation (performance).
 
-Digital binary 0/1 removes analog noise from the representation (values), and creates Turing deterministic machines: an input generates always the same output. However, this elaboration doesn't happen in the void. Elaboration requires an elaborator. Some CPUs are relatively simple, imagine a Z80 or a C64, and execute assembly code directly without an operative system. With the introduction of networking and operating systems, chaos started to emerge as an observable phenomenon  (latency and jitter) as NTP v1 to v3 development (1988-1994) showed up.
+Digital binary `0`/`1` removes analog noise from the representation (values), and creates Turing deterministic machines: an input generates always the same output. However, this elaboration doesn't happen in the void. Elaboration requires an elaborator. Some CPUs are relatively simple, imagine a Z80 or a C64, and execute assembly code directly without an operative system. With the introduction of networking and operating systems, chaos started to emerge as an observable phenomenon  (latency and jitter) as NTP v1 to v3 development (1988-1994) showed up.
 
 Modern CPUs and schedulers recreate the same conditions NTP addressed. Modern elaborators remain I/O deterministic but internally aren't anymore deterministic but intrinsically [chaotic](https://youtube.com/shorts/iK9SIRF48OM), and the jittering which isn't a novelty, is the observable effect. The novelty is the paradigm shift, and how to recreate a totally deterministic elaborator from which entropy cannot be extracted. This project presents it as a "synthetic" (totally software emulated) "0°K VM" (zero kelvin degrees VM) as a metaphor of cryogenics zero entropy.
 

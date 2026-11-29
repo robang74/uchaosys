@@ -12,11 +12,11 @@
 
 ### Tests passed
 
-The 32-bit static linked 5KB self-extracting executable `umkaos32` is the *weakest* RNG of the `uchaosys` family due to the fact that it computes using 32-bit integers even on 64-bit systems. Despite this, as single process RNG, it managed to pass PractRand `stdin64` 256GB (possibly more, but untested yet above 2^38, when usually an "*academic*" non-cryptographic PRNG fails before 256MB) and the NIST Statistical Test Suite `{ s:8K, b:8M }` 32GB full 15-tests  (when the 125MB is the minimum required: [results](kdev/nist-sts-umkaos32.txt) and their [interpretation](https://github.com/robang74/uchaosys/commit/99110d114fa317779d131cb452c6d7891deb3142)).
+The ELF32 static linked 5KB self-extracting executable-binary MurMur3-plain `umkaos32` is the *weakest-by-design* RNG of the uChaoSys' family due to the fact that it computes using 32-bit integers even on 64-bit systems. Despite this, running as monolitic-process single-thread RNG, it passes PractRand `stdin64` 256GB (above 2^38 is *yet-untested*, when usually an "*academic*" non-cryptographic PRNG fails before 256MB) and the NIST Statistical Test Suite `{ s:8K, b:8M }` 32GB full 15-tests (while 125MB is the minimum required). A [results](kdev/nist-sts-umkaos32.txt) instance and its [interpretation](https://github.com/robang74/uchaosys/commit/99110d114fa317779d131cb452c6d7891deb3142) are available as a reference.
 
 > [!WARNING]
 >
-> Despite `umkaos32` is a such great RNG that its output analysis helped to spot a *yet-to-confirm* [mistake](https://github.com/robang74/nist-sts/commit/29b654c7e68bbfa317815df19815ad61b6990d15) in a well-known NIST STS implementation, up to v0.74 includes { possibly, at least, *yet-to-debug*, and *easy-to-fix*, but relevant } two mistakes (especially the murmur3-tables extended version) that makes it **NOT** immediately AS-IS eligible for NIST certification, in all its configurable implementations, at least. In short: it is good but it is fallible, as usual. Fortunately, it is fixable, as well.
+> Despite `umkaos`/`32` is such a great RNG ─ its output analysis helped to spot on a *yet-to-confirm* [mistake](https://github.com/robang74/nist-sts/commit/29b654c7e68bbfa317815df19815ad61b6990d15) in a well-known NIST STS implementation ─ up to v0.74 includes { possibly, at least, *yet-to-debug*, and *easy-to-fix*, but relevant } two mistakes (potentially affecting the MurMur3-tables extended version) that makes it **NOT** immediately AS-IS eligible for NIST certification, in all its configurable implementations, at least. In short: it is good but it is fallible, as usual. Fortunately, it is fixable, as well.
 
 ---
 

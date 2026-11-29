@@ -59,6 +59,10 @@ The hypothesis serves as a starting point for an analytical proof that, eventual
 
 NIST SP 800-90B requires an entropy estimate for non-vetted conditioning components. While the eventually-proved hypothesis, above presented, addresses a different, but valuable, problem. In fact, providing in input a true stochastic random source output (alike a quantum white-noise TRNG by very specific hardware) for which the α-ratio could be assumed as unity by construction (metric reference, unit of chaos), then every every same-length bit-stream can be compared with it to find the β-ratio within the related γ-sigmas confidence. Obviously, the short-finite length limits the confidence (or vice-versa explands the observing time) but how quickly statistical confidence converges matters a lot, in practical terms.
 
+Even supposing that an `α=1` unit of stochastic white noise can exist by mathematical proof, and a ranking procedure, like the one presented above, allows to rate various sources in absolute terms ─ the NIST main quest about the adversarial min-entropy quantification remains a pure speculative matter for which, in practice, those RNG that systematically fail the STS are discarded (by falsifiability) and the others, including those marginally and locally doesn't match all the thresholds are still eligible (in fact, a quirk in 2GB can disappear in 4GB instead of worsening).
+
+Or, as an *once-a-time* certification, a scientific imposture based on the faith that `α=1` RNG exists as real-world invariant-entity and on the trust that the *already-seen" past qualify it in such a manner the *yet-to-see* future can be given as granted. The latter isn't just optimistic, it is admitting that we cannot conceive an otherwise reality (or way of doing, aka business as usual). In fact, assuming "*continuity*" is reasonable, unless proven otherwise, within a certain confidence degree (aka the black swan, Taleb). While requiring it, as some people are intending certifications, is a dogmatic posture which is incompatible with the scientific-rooted nature of the NIST. 
+
 <br>
 
 ### μChaos minimal Linux qemu bootable system

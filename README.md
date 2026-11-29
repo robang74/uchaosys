@@ -49,6 +49,8 @@ As non-cryptographic whitening hash, [MurMur3](https://github.com/aappleby/smhas
 
 About *mutable* vs *magic constants*, the latter is just a lucky cherry-picking among a larger set of numbers for which avalanche distribution can be proven (*hypothesis*) and the 4-word sequences with bit-setting `{ 5, 4, 3, 4 }` which is 1-words addressable maintaining the neutral `1/2` ratio of `0`/`1` bit frequency (Hamming-weight neutrality invariant; moreover, discarding bytes with a `≥3`-bit cluster (`000`/`111`) enforces an identical 4-bit length limit on words by construction) are just a subset of a group (*a cyclic ring*) of admissible constant-pairs that can be defined analytically and therefore support an analytical proof to establish a measure of the MurMur3-extended randomness.
 
+The hypothesis serves as a starting point for an analytical proof that, eventually, can claim: when a bit-stream containing some stochastic entropy (α-ratio) is processed by a cyclic-ring extendd Murmur3, the output is more or equally uniformly distributed (β-ratio, β ≥ α) than the input. In statistic terms proving that the hash does not degrade stochastic randomness to a degree for which could be γ-sigmas detectable (aka the minimum sequence length required to falsify the null hypothesis of uniformity at γ standard deviations is greater than or equal to that of the input). Note: to prove `β ≥ α` or something acceptable alike `lim(α-β, len(bitstream)) ➔ 0` for `len ➔ +∞`, it is not neccesary to determine, by α given, β in absolute terms (aka solving the NIST nightmare about stochastic entropy as an antagonist unpredictable unknwon barrier) but to find an acceptable relationship between the two.
+
 <br>
 
 ### μChaos minimal Linux qemu bootable system

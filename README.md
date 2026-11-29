@@ -51,6 +51,8 @@ About *mutable* vs *magic constants*, the latter is just a lucky cherry-picking 
 
 The hypothesis serves as a starting point for an analytical proof that, eventually, can claim: when a bit-stream containing some stochastic entropy (α-ratio) is processed by a cyclic-ring extendd Murmur3, the output is more or equally uniformly distributed (β-ratio, β ≥ α) than the input. In statistic terms proving that the hash does not degrade stochastic randomness to a degree for which could be γ-sigmas detectable (aka the minimum sequence length required to falsify the null hypothesis of uniformity at γ standard deviations is greater than or equal to that of the input). Note: to prove `β ≥ α` or something acceptable alike `lim(α-β, len(bitstream)) ➔ 0` for `len ➔ +∞`, it is not neccesary to determine, by α given, β in absolute terms (aka solving the NIST nightmare about stochastic entropy as an antagonist unpredictable unknwon barrier) but to find an acceptable relationship between the two.
 
+NIST SP 800-90B requires an entropy estimate for non-vetted conditioning components. While the eventually-proved hypothesis, above presented, addresses a different, but valuable, problem. In fact, providing in input a true stochastic random source output (alike a quantum white-noise TRNG by very specific hardware) for which the α-ratio could be assumed as unity by construction (metric reference, unit of chaos), then every every same-length bit-stream can be compared with it to find the β-ratio within the related γ-sigmas confidence. Obviously, the short-finite length limits the confidence (or vice-versa explands the observing time) but how quickly statistical confidence converges matters a lot, in practical terms.
+
 <br>
 
 ### μChaos minimal Linux qemu bootable system

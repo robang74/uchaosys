@@ -132,26 +132,27 @@
 #define rot4        5ULL
 
 #ifdef _USE_MTBL
-#define USE_MTBL 1
-#ifndef MLTP_SZE
-#include "uchaos_tbl.h"
-#endif
-#define USE_FIX_MLTPLR 0
-#define MLTP_MSK   (MLTP_SZE-1)
-#define MLTP64(n)  (*(u64 *)(((u8 *)mltp) + ((n) & MLTP_MSK)))
-#define HASHSEED   ( (rot4<<24) | (rot3<<16) | (rot2<<8) | rot1 )
-#define murmul1    MLTP64(z ^ rot1)
-#define murmul2    MLTP64(0 ^ rot2) // RAF: perculiar one
-#define murmul3    MLTP64(w ^ rot3)
-#define murmul4    MLTP64(t ^ rot4)
+  #pragma message  ("USE_MTBL active w/ table size MLTP_SZE elements")
+  #define USE_MTBL 1
+  #ifndef MLTP_SZE
+    #include "uchaos_tbl.h"
+  #endif
+  #define USE_FIX_MLTPLR 0
+  #define MLTP_MSK   (MLTP_SZE-1)
+  #define MLTP64(n)  (*(u64 *)(((u8 *)mltp) + ((n) & MLTP_MSK)))
+  #define HASHSEED   ( (rot4<<24) | (rot3<<16) | (rot2<<8) | rot1 )
+  #define murmul1    MLTP64(z ^ rot1)
+  #define murmul2    MLTP64(0 ^ rot2) // RAF: perculiar one, fixed at 17
+  #define murmul3    MLTP64(w ^ rot3)
+  #define murmul4    MLTP64(t ^ rot4)
 #else
-#define USE_MTBL 0
-#define HASHSEED 14695981039346656037ULL // FNV-1a
-//                 0xCBF29CE484222325ULL // FNV-1a
-#define murmul1    0xff51afd7ed558ccdULL
-#define murmul2    0xc4ceb9fe1a85ec53ULL
-#define murmul3    0x9E3779B9045d9f3bULL
-#define murmul4    HASHSEED
+  #define USE_MTBL 0
+  #define HASHSEED 14695981039346656037ULL // FNV-1a
+  //                 0xCBF29CE484222325ULL // FNV-1a
+  #define murmul1    0xff51afd7ed558ccdULL
+  #define murmul2    0xc4ceb9fe1a85ec53ULL
+  #define murmul3    0x9E3779B9045d9f3bULL
+  #define murmul4    HASHSEED
 #endif
 
 #define dtskew(x) (!x || (x)>>28) // 2^29 is the biggest 2^n before 1E9
@@ -236,8 +237,14 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
   }
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
+  #if 0 // USE_MTBL //RAF: this part remains to investigate deeper (novelty)
+  # pragma message  ("USE_MTBL enforces murmul2 oddity by ~complement")
+  # define murmul2_ ({ archul_t _m = murmul2; _m & 1 ? _m : ~_m; })
+  #else
+  # define murmul2_ murmul2
+  #endif
       z =  p ^ ((z >> (ABx-2)) * murmul1);
-      z = (z ^ ( z <<  ABx  )) * murmul2;
+      z = (z ^ ( z <<  ABx  )) * murmul2_;
       z =  z ^ ( z >> (ABx+2));
       return z;
   }

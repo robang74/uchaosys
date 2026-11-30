@@ -50,7 +50,8 @@ $(KDIR)/.conf:
 	$(MAKE) -C $(KDIR) olddefconfig
 	touch $@
 
-all: uckaos umkaos $(KDIR)/.conf
+all: uckaos umcaos umkaos umtaos ucmaos uctaos $(KDIR)/.conf
+	@printf "\nListing: $^\n"
 	@ls -al $^
 	@echo
 	@echo ">>> _CREDIT_INIT_ADDR=$(ADDR) w/ KASLR=$(KASLR),$(PRINTK)"
@@ -77,16 +78,37 @@ sign: all
 %.o: %.c %.h
 
 uckaos: uckaos.c uchaos_dev.h
+	@printf "\nCompiling $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@
 
+ucmaos: uckaos.c uchaos_dev.h
+	@printf "\nCompiling $@ ...\n"
+	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MLTP
+
+uctaos: uckaos.c uchaos_dev.h
+	@printf "\nCompiling $@ ...\n"
+	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MTBL
+
 uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
+	@printf "\nPreparing $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh \
-	  -D_USE_FNCS -Wno-format-extra-args
+	   -Wno-format-extra-args -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
 
-umkaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
+umcaos: umkaos.c uchaos_seq.h uchaos_seq.c
+	@printf "\nCompiling $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
-	  -D_USE_FNCS -D_USE_MLTP -D_RNG_ONLY -Wno-format-extra-args
+	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY
+
+umkaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
+	@printf "\nCompiling $@ ...\n"
+	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
+	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MLTP
+
+umtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
+	@printf "\nCompiling $@ ...\n"
+	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
+	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MTBL
 
 clean:
 	$(MAKE) -C $(KDIR) M=$(PWD) clean

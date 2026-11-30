@@ -647,3 +647,30 @@ is approximately = 14624 for a sample size = 14809 binary sequences.
 For further guidelines construct a probability table using the MAPLE program
 provided in the addendum section of the documentation.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+roberto@x280[1]:~/robang74/nist-sts-ng$
+time ./sts -I 128 -i $[16*1024] -S $[16*1024*1024]
+    -P 1=$[8*1024*1024] (NIST suggested value is >= -S' value)
+    -t 12 -T 8 -O -w t/32gbx2 ~/robang74/uchaosys/kdev/data.bin
+------------------------------------------------------------------------------
+RESULTS FOR THE UNIFORMITY OF P-VALUES AND THE PROPORTION OF PASSING SEQUENCES
+------------------------------------------------------------------------------
+   generator is </home/roberto/robang74/uchaosys/kdev/data.bin>
+------------------------------------------------------------------------------
+ C1  C2  C3  C4  C5  C6  C7  C8  C9 C10  P-VALUE  PROPORTION  STATISTICAL TEST
+------------------------------------------------------------------------------
+1507 1463 1480 1445 1543 1508 1511 1426 1421 1505  0.341707   14620/14809  * RandomExcursions
+1457 1478 1493 1417 1503 1535 1504 1509 1391 1522  0.160564   14662/14809    RandomExcursions
+1490 1486 1472 1473 1509 1486 1416 1525 1457 1495  0.798389   14667/14809    RandomExcursions
+1472 1483 1464 1412 1477 1508 1547 1549 1479 1418  0.175826   14657/14809    RandomExcursions
+1439 1442 1467 1504 1476 1446 1496 1454 1563 1522  0.360977   14654/14809    RandomExcursions
+1456 1461 1493 1484 1490 1561 1473 1503 1428 1460  0.560909   14657/14809    RandomExcursions
+1500 1510 1511 1487 1479 1494 1457 1426 1431 1514  0.697707   14657/14809    RandomExcursions
+1548 1461 1474 1508 1470 1493 1471 1445 1489 1450  0.775297   14651/14809    RandomExcursions
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+The minimum pass rate for the random excursion (variant) test
+is approximately = 14624 for a sample size = 14809 binary sequences.
+
+For further guidelines construct a probability table using the MAPLE program
+provided in the addendum section of the documentation.
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

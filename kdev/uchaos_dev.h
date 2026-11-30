@@ -237,7 +237,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
   }
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
-  #if 0 // USE_MTBL //RAF: this part remains to investigate deeper (novelty)
+  #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)
   # pragma message  ("USE_MTBL enforces murmul2 oddity by ~complement")
   # define murmul2_ ({ archul_t _m = murmul2; _m & 1 ? _m : ~_m; })
   #else

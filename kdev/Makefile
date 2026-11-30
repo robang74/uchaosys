@@ -46,13 +46,15 @@ ldflags-y += $(LDFLAGS)"
 ################################################################################
 .PHONY: all dist sign clean veryclean deepclean distclean
 
+TARGETS := uckaos ucmaos uctaos umcaos umkaos umtaos
+
 $(KDIR)/.conf:
 	$(MAKE) -C $(KDIR) olddefconfig
 	touch $@
 
-all: uckaos umcaos umkaos umtaos ucmaos uctaos $(KDIR)/.conf
+all: $(TARGETS) $(KDIR)/.conf
 	@printf "\nListing: $^\n"
-	@ls -al $^
+	@for f in $^; do ls -al $$f; sha1sum $$f | grep -v /.conf | sed -e "s/^/      /"; done
 	@echo
 	@echo ">>> _CREDIT_INIT_ADDR=$(ADDR) w/ KASLR=$(KASLR),$(PRINTK)"
 	$(MAKE) $(OPTS) -C $(KDIR) M=$(PWD) modules_prepare modules
@@ -81,11 +83,11 @@ uckaos: uckaos.c uchaos_dev.h
 	@printf "\nCompiling $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@
 
-ucmaos: uckaos.c uchaos_dev.h
+ucmaos: uckaos.c uchaos_dev.h uchaos_tbl.h
 	@printf "\nCompiling $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MLTP
 
-uctaos: uckaos.c uchaos_dev.h
+uctaos: uckaos.c uchaos_dev.h uchaos_tbl.h
 	@printf "\nCompiling $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MTBL
 
@@ -112,8 +114,7 @@ umtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
 
 clean:
 	$(MAKE) -C $(KDIR) M=$(PWD) clean
-	rm -f $(KO_FILE)* uckaos umkaos
-	rm -f uchaos_tbl.h umkaosh
+	rm -f $(KO_FILE)* $(TARGETS) uchaos_tbl.h umkaosh
 
 veryclean: clean
 deepclean: veryclean

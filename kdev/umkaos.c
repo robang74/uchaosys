@@ -329,7 +329,11 @@ int main(int argc, char *argv[]) {
       pg->good  =   chkbits(i,1)  ;
       pg->good &= (pg->unos > 2)  ;
       pg->good &= (pg->unos < 6)  ;
-      nb[pg->unos-3] += !!pg->good;
+      pg->good ?  nb[pg->unos-3]++:0;
+//    changed due to ASan/AI allergy,
+//    by construction is [{3,4,5}-3]
+//    nb[pg->unos-3] += !!pg->good;
+//    when pg is good, also unos.
     }
 
     collect_entropy(); // entc: 3,-,-

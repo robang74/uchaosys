@@ -284,7 +284,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    */
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
-      z  = (z >> (ABx-2));
+      z ^= (z >> (ABx-2));
       p ^=  z *  murmul1 ;
       p ^= (p << (ABx+0));
       z  =   murmul2 *  p;

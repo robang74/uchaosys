@@ -7,7 +7,7 @@
 #ifndef UCHAOS_DEV_H
 #define UCHAOS_DEV_H
 
-#define DRIVER_VERSION "0.7.0"
+#define DRIVER_VERSION "0.7.1"
 
 /* RAF: barrier here prevents caching skew and potentially
  * pathological concentration by arbitrary cache reordering.
@@ -227,6 +227,21 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
   #define knuthmx(ks) ({ archul_t _a=ks; \
       (archul_t)XXH3_##ABN##bbits((const void *)&_a, HASHSIZE); })
 #else
+  /* NOTE!
+   *
+   * It is important to note that the generation throughput depends on the last
+   * hash which is the bottle-neck of the funnelling the output. In fact, in the
+   * middle of the process the almost all of the time is spent in sched-yield().
+   *
+   * So, far knuthmx() shouldn't be fast, but at the opposite generating some
+   * unaligned memory accesses for fostering the chaos. In particular, USE_MTBL
+   * implies to read the `murmul3` from a very different index for each call.
+   *
+   * While maths can evaluate the impact of using tables in hashing instead of
+   * magic constant values, the aspect of running specific tailored code on a
+   * modern complex CPU/RAM system, is just a practical leverage which can be
+   * assessed only by empirical benchmarking, despite the concept is general.
+   */
   __attribute__((always_inline))
   static inline archul_t knuthmx(register archul_t iw) {
       register archul_t w = iw, m = murmul3 ;
@@ -302,6 +317,11 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    *                                    ORIG:
    *  p ^=  z *  murmul1 ; //                           p ^=  z *  murmul1 ; #A
    *  p ^= (p << (ABx  )); //                           p ^= (p >> (ABx  )); #B
+   *
+   * NOTE:
+   *    The "least significant bits" (LSB) are carrying more entropy, usually.
+   *   In this case, by leveraging the jitter with a relatively weakly-simple
+   *  knuthmx() hash in the middle of the elaboration, it is particularly true.
    */
   }
   #endif /* 01 */

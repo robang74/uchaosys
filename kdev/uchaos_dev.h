@@ -250,7 +250,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
       return z;
   }
   #else
-  /* RAF: the conservation of the oddity
+  /* RAF: from the conservation of the oddity to the parity invariance
    *
    * The 'murmul2' constant should be odd, to preserve the oddity of the factor.
    * When USE_MTBL is set, there is a reasonable chance that 'murmul2' would be
@@ -271,27 +271,31 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    * fortunately XOR is a different story despite providing at bit-level the
    * very same mechanism: (2b) ^ b = (b << 1) ^ b, for each b of the bits-comb.
    *
-   * The other two pleasants aspect is that works, where others algebraic and
-   * logic operation fail, and by construction when 'murmul2' is a odd-constant
+   * The other pleasant aspects are that it works (where others algebraic and
+   * logic operation fail) and when 'murmul2' is a global static odd-constant
    * the GCC optimises the code in a way of ignoring an always false if-else.
    *
-   * Once the cyclic ring of constants (Abstract::Whitenin in top README.md)
-   * available by byte-grained accessing to a buffer and removed the oddity
-   * issue, the door is open to prove meaningful statements about avalanche
-   * and non-degradation of uniformity for the whole extended Murmur3 family.
+   * Once a cyclic ring of constants (Abstract::Whitening in top README.md)
+   * has been identified, and the oddity limitation has been worked around,
+   * the door is open to prove meaningful statements about avalanche and
+   * uniformity for the Murmur3 hash extended and generalised on that ring.
    */
   __attribute__((always_inline))
-  static inline archul_t murmux3(register archul_t z, register archul_t p) {
-  /*
-   * TODO: the running code changed, and this new (fixed) version is doing good.
+  static inline archul_t murmux3
+    (register archul_t z,
+     register archul_t p) {
+  /* NEWS:                             TEST:
+   *     The running code changed,     - Bad news: wrong code, it drops 29 bits.
+   *   and this new (fixed) version    + Good news: it works, despite the loss.
+   *  is doing a promising good job.   = Correction: self-XOR in its 1st row.
    */
-      z ^= (z >> (ABx-2));
-      p ^=  z *  murmul1 ;
-      p ^= (p << (ABx+0));
-      z  =   murmul2 *  p;
-      z ^= 1&murmul2 ?0:p;
-      z ^= (z >> (ABx+2));
-      return z;
+      z ^= (z >> (ABx-2)); //--------> ^ Breaking bad:  z  = (z >> (ABx-2)); #T
+      p ^=  z *  murmul1 ; //           Original does:  x  = (z >> (ABx-2)); #1
+      p ^= (p << (ABx  )); //<------------------------- p ^=  x *  murmul1 ; #2
+      z  =   murmul2 *  p; //          !     Conflating these two oprations,
+      z ^= 1&murmul2 ?0:p; //          !     elides x as temporary variable,
+      z ^= (z >> (ABx+2)); //          !     and changes the way of hashing.
+      return z;            //          !     Joke (z >> 29) drops ½ entropy.
   }
   #endif /* 01 */
 #endif

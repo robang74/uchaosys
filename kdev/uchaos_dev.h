@@ -289,13 +289,20 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    *   and this new (fixed) version    + Good news: it works, despite the loss.
    *  is doing a promising good job.   = Correction: self-XOR in its 1st row.
    */
-      z ^= (z >> (ABx-2)); //--------> ^ Breaking bad:  z  = (z >> (ABx-2)); #T
+      z ^= (z << (ABx-2)); //--------> ^ Breaking bad:  z  = (z >> (ABx-2)); #T
       p ^=  z *  murmul1 ; //           Original does:  x  = (z >> (ABx-2)); #1
-      p ^= (p << (ABx  )); //<------------------------- p ^=  x *  murmul1 ; #2
+      p ^= (p >> (ABx  )); //<------------------------- p ^=  x *  murmul1 ; #2
       z  =   murmul2 *  p; //          !     Conflating these two oprations,
       z ^= 1&murmul2 ?0:p; //          !     elides x as temporary variable,
-      z ^= (z >> (ABx+2)); //          !     and changes the way of hashing.
+      z ^= (z << (ABx+2)); //          !     and changes the way of hashing.
       return z;            //          !     Joke (z >> 29) drops ½ entropy.
+  /* AGAIN:
+   *  The same very issue can be resolved for 'murmul1' allowing it to be even
+   *   by inverting all the bit-shift directions, which grants the 50% oddity.
+   *                                    ORIG:
+   *  p ^=  z *  murmul1 ; //                           p ^=  z *  murmul1 ; #A
+   *  p ^= (p << (ABx  )); //                           p ^= (p >> (ABx  )); #B
+   */
   }
   #endif /* 01 */
 #endif

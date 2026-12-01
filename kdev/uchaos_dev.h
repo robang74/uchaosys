@@ -235,7 +235,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
       w ^= rotlbit(w, (w & 2) ? rot1 : rot2);
       return w;
   }
-  #if 0 /* 01 */
+  #if 1 /* 01 */
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
       #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)
@@ -275,8 +275,6 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    * logic operation fail, and by construction when 'murmul2' is a odd-constant
    * the GCC optimises the code in a way of ignoring an always false if-else.
    *
-   * The running code and the logic did not change, six lines instead of three.
-   *
    * Once the cyclic ring of constants (Abstract::Whitenin in top README.md)
    * available by byte-grained accessing to a buffer and removed the oddity
    * issue, the door is open to prove meaningful statements about avalanche
@@ -284,6 +282,9 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    */
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
+  /*
+   * TODO: the running code changed, and this new (fixed) version is doing good.
+   */
       z ^= (z >> (ABx-2));
       p ^=  z *  murmul1 ;
       p ^= (p << (ABx+0));

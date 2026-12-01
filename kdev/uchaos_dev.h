@@ -235,19 +235,59 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
       w ^= rotlbit(w, (w & 2) ? rot1 : rot2);
       return w;
   }
+  #if 0 /* 01 */
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
-  #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)
-  # pragma message  ("USE_MTBL enforces murmul2 oddity by ~complement")
-  # define murmul2_ ({ archul_t _m = murmul2; _m & 1 ? _m : ~_m; })
-  #else
-  # define murmul2_ murmul2
-  #endif
+      #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)
+      # pragma message  ("USE_MTBL enforces murmul2 oddity by ~complement")
+      # define murmul2_ ({ archul_t _m = murmul2; _m & 1 ? _m : ~_m; })
+      #else
+      # define murmul2_ ((archul_t)murmul2)
+      #endif
       z =  p ^ ((z >> (ABx-2)) * murmul1);
       z = (z ^ ( z <<  ABx  )) * murmul2_;
       z =  z ^ ( z >> (ABx+2));
       return z;
   }
+  #else
+  /* RAF: the conservation of the oddity
+   *
+   * The 'murmul2' constant should be odd, to preserve the oddity of the factor.
+   * When USE_MTBL is set, there is a reasonable chance that 'murmul2' would be
+   *
+   * even, and this introduces a severe bias on the least significant bits.
+   * The most straightforward approach is to read 'murmul2' from the table, check
+   * its parity and enforce oddity by logical complement when even. Granted.
+   *
+   * This will reduce the effectiveness of using tables which already includes
+   * complemented pairs. To avoid this shortcoming, it is enough to note that
+   * preserve the oddity ((2N) + 1) * A = (2N)A + A is adding A one more time.
+   *
+   * However, adding A after the multiplication is equivalent to enforcing oddity
+   * adding an unit (+1) to the comb-number we should preserve as a factor. So,
+   * whatever passing by the complement or the addition, halving the table stays.
+   *
+   * Also subtraction (2N)-1, is nothing else than a way to enforce oddity, but
+   * fortunately XOR is a different story despite providing at bit-level the
+   * very same mechanism: (2b) ^ b = (b << 1) ^ b, for each b of the bits-comb.
+   *
+   * The other two pleasants aspect is that works, where others algebraic and
+   * logic operation fail, and by construction when 'murmul2' is a odd-constant
+   * the GCC optimises the code in a way of ignoring an always false if-else.
+   *
+   * The running code and the logic did not change, six lines instead of three.
+   */
+  __attribute__((always_inline))
+  static inline archul_t murmux3(register archul_t z, register archul_t p) {
+      z  = (z >> (ABx-2));
+      p ^=  z *  murmul1 ;
+      p ^= (p << (ABx+0));
+      z  =   murmul2 *  p;
+      z ^= 1&murmul2 ?0:p;
+      z ^= (z >> (ABx+2));
+      return z;
+  }
+  #endif /* 01 */
 #endif
 
 #ifdef _SKIP_TSMEM_SEED

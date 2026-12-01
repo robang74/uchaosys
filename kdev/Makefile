@@ -91,6 +91,13 @@ uctaos: uckaos.c uchaos_dev.h uchaos_tbl.h
 	@printf "\nCompiling $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MTBL
 
+RNDTSC ?= RNG_test stdin64 -tlmax 4M
+GRP ?= grep --color=always
+
+preptest:
+	@rm -f uctaos uchaos_tbl.h && { make uctaos 2>/dev/null | $(GRP) Prep; }
+	@./uctaos 512 | { $(RNDTSC) 2>&1 | tee >&2; } | $(GRP) FAIL && exit 1 ||:
+
 uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	@printf "\nPreparing $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh \

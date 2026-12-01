@@ -276,6 +276,11 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    * the GCC optimises the code in a way of ignoring an always false if-else.
    *
    * The running code and the logic did not change, six lines instead of three.
+   *
+   * Once the cyclic ring of constants (Abstract::Whitenin in top README.md)
+   * available by byte-grained accessing to a buffer and removed the oddity
+   * issue, the door is open to prove meaningful statements about avalanche
+   * and non-degradation of uniformity for the whole extended Murmur3 family.
    */
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {

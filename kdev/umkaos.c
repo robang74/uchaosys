@@ -160,7 +160,7 @@ __attribute__((always_inline))
 uint8_t chkbits(uint8_t x, uint8_t z) {
   int i = 1, n = z; // RAF: n=0 too many xxx
   uint8_t a, b = bit(0, x);
-  for(i; i < 8; i++) {
+  for( ; i < 8; i++) {
     if(b != (a = bit(i, x))) {
       n = z; b = a; // RAF: n=1 too few goods
     } else if(++n == 3) {
@@ -199,7 +199,7 @@ void scramtbl(register uint32_t r) {
 
 #define prt08x(s,m) fprintf(stdout, "%s0x%08x, ", s, m)
 static inline
-uint64_t prntbl(const void *vp, uint32_t sze) {
+void prntbl(const void *vp, uint32_t sze) {
   int i = 0;
   for (cu32_t *tb = vp; sze--; tb++)
     prt08x((i++ & 3)?"":"\n  ", *tb);
@@ -376,7 +376,7 @@ int main(int argc, char *argv[]) {
     for (i = 0; i < 4; i++)
       print1("  idx:  hex, bits%3s| ","");
     newln1();
-    for (i = 0; i < TABLESZE; i) {
+    for (i = 0; i < TABLESZE; ) {
       c = table[i];
       print1("  %03d: 0x%02x, %s%2d%-4s| ",
            i, c,

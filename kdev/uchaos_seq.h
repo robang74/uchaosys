@@ -83,7 +83,7 @@ uint8_t __thread table[];
 static inline
 __attribute__((always_inline))
 uint32_t rotl32(uint32_t x, uint8_t n) {
-  return (x << (n &= 31)) | (x >> (32-n));
+  n &= 31; return (x << n) | (x >> (32-n));
 }
 #define rotl5(x) rotl32(x, 5)
 

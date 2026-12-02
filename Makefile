@@ -338,6 +338,7 @@ uchaos: minz/amalgamation/.done usrl/uchaosbox $(LNXPATH) kdev/$(KMOD)
 
 prnd/RNG_test:
 	@$(call print_start,"","")
+	test -f $@.wasm && make -C prnd distclean
 	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test
 	@$(call print_stop)
 
@@ -406,6 +407,8 @@ veryclean: realclean
 	@$(call print_start,"","Cleaning ...")
 	rm -rf minz/_build/ qemu/src/
 	for dir in kdev usrl prnd $(LNXPATH); do $(MAKELNX) -C $$dir $@ ||:; done
+# Call zig veryclean
+	make -C zig $@
 # Call zcmd clean
 	make -C zcmd clean
 # Call qemu/make.sh clean
@@ -424,6 +427,7 @@ distclean: deepclean
 	cd qemu && sh make.sh $@
 	make -C zcmd $@
 	rm -rf $(SDIR)/
+	make -C zig $@
 
 # target: build related ////////////////////////////////////////////////////////
 .PHONY: buildemu _buildemu buildsys qemu-arm64

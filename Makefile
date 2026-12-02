@@ -338,7 +338,7 @@ uchaos: minz/amalgamation/.done usrl/uchaosbox $(LNXPATH) kdev/$(KMOD)
 
 prnd/RNG_test:
 	@$(call print_start,"","")
-	test -f $@.wasm && make -C prnd distclean
+	[ ! -e $@.wasm ] ||  make -C prnd distclean
 	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test
 	@$(call print_stop)
 

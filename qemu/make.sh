@@ -69,7 +69,7 @@ if [ "${1:-}" = "sources" -o ! -e src/.done ]; then
   set -e
   git submodule update --init --recursive --jobs $ncpu \
     --depth 32 --single-branch slirp
-  test -r $url_name ||
+  sha1sum -c $url_name.sha1 ||
     $dwnl_cmd -c $url_site/$url_path/$url_name
   mkdir -p $src_dir $bin_dir
   cd $src_dir

@@ -17,6 +17,7 @@
 ```sh
 git clone https://github.com/robang74/uchaosys.git
 cd uchaosys && make sources buildall runqemu
+# To exit from inside the VM: qq + enter
 ```
 
 ### Tests passed

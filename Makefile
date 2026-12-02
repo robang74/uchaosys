@@ -473,12 +473,14 @@ buildemu:
 
 buildsys:
 	@$(call print_start,"","")
-	for tg in _bzImage _busybox miniz uchaos rngtest; do $(MAKELNX) $$tg || exit 1; done
+	for tg in _bzImage _busybox miniz uchaos rngtest; \
+      do $(MAKELNX) $$tg || exit 1; done
 	@$(call print_stop)
 
-buildall: _defconfig _sources
+buildall: .sync
 	@$(call print_start,"","")
-	for tg in _toolchain buildsys _buildemu; do $(MAKELNX) $$tg || exit 1; done; sync
+	for tg in _defconfig _sources _toolchain buildsys _buildemu; \
+      do $(MAKELNX) $$tg || exit 1; done; sync
 	@$(call print_stop)
 
 # targets: qemu related ////////////////////////////////////////////////////////

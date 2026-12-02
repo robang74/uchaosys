@@ -12,6 +12,13 @@
 
 ---
 
+### First start
+
+```sh
+git clone https://github.com/robang74/uchaosys.git
+cd uchaosys && make sources buildall runqemu
+```
+
 ### Tests passed
 
 The ELF32 static linked 5KB self-extracting executable-binary MurMur3-plain `umkaos32` is the *weakest-by-design* RNG of the uChaoSys' family due to the fact that it computes using 32-bit integers even on 64-bit systems. Despite this, running as monolitic-process single-thread RNG, it passes PractRand `stdin64` 256GB (above 2^38 is *yet-untested*, when usually an "*academic*" non-cryptographic PRNG fails before 256MB) and the NIST Statistical Test Suite `{ s:8K, b:8M }` 32GB full 15-tests (while 125MB is the minimum required). A [results](kdev/nist-sts-umkaos32.txt) instance and its [interpretation](https://github.com/robang74/uchaosys/commit/99110d114fa317779d131cb452c6d7891deb3142) are available as a reference.

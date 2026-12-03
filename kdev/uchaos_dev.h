@@ -250,10 +250,20 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
       w ^= rotlbit(w, (w & 2) ? rot1 : rot2);
       return w;
   }
+  #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)
+  # pragma message  ("USE_MTBL enforces murmul1<=>mul2 anti-collision")
+  /*
+   * Potentially, murmul1 and murmul2 can collide w/ f = 1/MTBL_SZE (1/64)
+   * and the complementing it, isn't necessarly better than do a rotlbit()
+   */
+  # define murmul1_ ({ archul_t _m = murmul1; murmul1 != murmul2 ? _m : ~_m; })
+  #else
+  # define murmul1_ ((archul_t)murmul1)
+  #endif
   #ifndef _USE_MM4W
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
-      #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)
+      #if USE_MTBL
       # pragma message  ("USE_MTBL enforces murmul2 oddity by ~complement")
       # define murmul2_ ({ archul_t _m = murmul2; _m & 1 ? _m : ~_m; })
       #else
@@ -296,16 +306,6 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    * the door is open to prove meaningful statements about avalanche and
    * uniformity for the Murmur3 hash extended and generalised on that ring.
    */
-  #if USE_MTBL
-  # pragma message  ("USE_MTBL enforces murmul1<=>mul2 anti-collision")
-  /*
-   * Potentially, murmul1 and murmul2 can collide w/ f = 1/MTBL_SZE (1/64)
-   * and the complementing it, isn't necessarly better than do a rotlbit()
-   */
-  # define murmul1_ ({ archul_t _m = murmul1; murmul1 != murmul2 ? _m : ~_m; })
-  #else
-  # define murmul1_ ((archul_t)murmul1)
-  #endif
   __attribute__((always_inline))
   static inline archul_t murmux3
     (register archul_t z,

@@ -123,12 +123,6 @@
 # define white_hash(x)  murmux3(x, 0)
 # define _comb32make(x) comb32make(x)
 # define archul_t void*
-#elif defined (_USE_MM4H) || defined (_USE_MM3H)
-# undef  VERSION
-# include "uchaos_dev.h"
-# warning "Using murmux3() to replace comb32make()"
-# define _comb32make(x) murmux3(x, 0)
-# define white_hash
 #else
 # define _comb32make(x) comb32make(x)
 # define archul_t void*
@@ -314,12 +308,8 @@ static inline
 uint64_t nano4rnd(
 register uint64_t e)  {
   uint64_t register x ;
-  // RAF: just for test
-  if(sizeof(archul_t) <
-     sizeof(uint64_t)){
   x =   e  ^ (e >> 32);
   e = (~e) ^  rotl5(x);
-  }
   x =   _comb32make(x);
   e =   nano2rnd(e, x);
   return white_hash(e);

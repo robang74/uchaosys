@@ -104,14 +104,16 @@ preptest:
 uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	@printf "\nPreparing $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh \
-	   -Wno-format-extra-args -D_USE_FNCS
+	   -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 define compile
 	@printf "\nCompiling $1 ...\n"
-	$(OPTS) $(CC) -O1 $2 -I../usrl -s -o $1 -no-pie -Wl,--build-id=none -D_CMDNAME=$1 $3
+	$(OPTS) $(CC) -O1 $2 -I../usrl -s -o $1 -no-pie \
+  	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY  $3
+#  	-Wno-format-extra-args
 endef
 
 uckaos: uckaos.c uchaos_dev.h
@@ -129,36 +131,36 @@ uctaox: uckaos.c uchaos_dev.h uchaos_tbl.h
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 umcaos: umkaos.c uchaos_seq.h uchaos_seq.c
-	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY)
+	$(call compile,$@,$<,-D_USE_FNCS)
 
 umkaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MLTP)
+	$(call compile,$@,$<,-D_USE_FNCS -D_USE_MLTP)
 
 umkaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MLTP -D_USE_MM4W)
+	$(call compile,$@,$<,-D_USE_FNCS -D_USE_MLTP -D_USE_MM4W)
 
 umtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MTBL)
+	$(call compile,$@,$<,-D_USE_FNCS -D_USE_MTBL)
 
 umtaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MTBL -D_USE_MM4W)
+	$(call compile,$@,$<,-D_USE_FNCS -D_USE_MTBL -D_USE_MM4W)
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 urcaos: umkaos.c uchaos_seq.h uchaos_seq.c
-	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY)
+	$(call compile,$@,$<,-D_RNG_ONLY)
 
 urkaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MLTP)
+	$(call compile,$@,$<,-D_USE_MLTP)
 
 urkaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MLTP -D_USE_MM4W)
+	$(call compile,$@,$<,-D_USE_MLTP -D_USE_MM4W)
 
 urtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MTBL)
+	$(call compile,$@,$<,-D_USE_MTBL)
 
 urtaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MTBL -D_USE_MM4W)
+	$(call compile,$@,$<,-D_USE_MTBL -D_USE_MM4W)
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 

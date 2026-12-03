@@ -15,6 +15,11 @@ kdev/umkaos32
 kdev/umkaosh
 kdev/umkaos
 kdev/uckaos
+kdev/ucmaos
+kdev/uctaos
+kdev/umcaos
+kdev/umtaos
+kdev/umtaox
 kdev/*.cmd
 kdev/*.mod*
 kdev/*.o

@@ -250,7 +250,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
       w ^= rotlbit(w, (w & 2) ? rot1 : rot2);
       return w;
   }
-  #if 1 /* 01 */
+  #ifndef _USE_MM4H
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
       #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)
@@ -324,7 +324,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    *  knuthmx() hash in the middle of the elaboration, it is particularly true.
    */
   }
-  #endif /* 01 */
+  #endif /* _USE_MM4H */
 #endif
 
 #ifdef _SKIP_TSMEM_SEED

@@ -44,20 +44,28 @@ ccflags-y += $(CFLAGS) $(EXTRA_CFLAGS)
 ldflags-y += $(LDFLAGS)"
 
 ################################################################################
-.PHONY: all dist sign clean veryclean deepclean distclean
+.PHONY: all urng dist sign clean veryclean deepclean distclean
 
-TARGETS := uckaos ucmaos uctaos umcaos umkaos umtaos
+define list_targets
+	@printf "\nListing: $^\n"
+	@for f in $^; do ls -al $$f; \
+      sha1sum $$f | grep -v /.conf | sed -e "s/^/      /"; done
+endef
+
+TARGETS := uckaos ucmaos uctaos umcaos umkaos umtaos umtaox
 
 $(KDIR)/.conf:
 	$(MAKE) -C $(KDIR) olddefconfig
 	touch $@
 
 all: $(TARGETS) $(KDIR)/.conf
-	@printf "\nListing: $^\n"
-	@for f in $^; do ls -al $$f; sha1sum $$f | grep -v /.conf | sed -e "s/^/      /"; done
+	$(call list_targets)
 	@echo
 	@echo ">>> _CREDIT_INIT_ADDR=$(ADDR) w/ KASLR=$(KASLR),$(PRINTK)"
 	$(MAKE) $(OPTS) -C $(KDIR) M=$(PWD) modules_prepare modules
+
+urng: $(TARGETS)
+	$(call list_targets)
 
 dist: all
 	@echo "Stripping debug symbols from uchaos_dev.ko..."
@@ -90,6 +98,10 @@ ucmaos: uckaos.c uchaos_dev.h uchaos_tbl.h
 uctaos: uckaos.c uchaos_dev.h uchaos_tbl.h
 	@printf "\nCompiling $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MTBL
+
+umtaox: uckaos.c uchaos_dev.h uchaos_tbl.h
+	@printf "\nCompiling $@ ...\n"
+	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MTBL -D_USE_MM4H
 
 RNDTSC ?= RNG_test stdin64 -tlmax 4M
 GRP ?= grep --color=always

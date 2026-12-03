@@ -508,3 +508,8 @@ runqemu: $(QEMU_FILES)
 	@$(call print_start,"","Prepare and start the KVM 32MB machine")
 	cd virt && $(ENV_VARS) sh start.sh -qm32 -M q35
 
+# targets: userland TNGs ///////////////////////////////////////////////////////
+
+urng:
+	@$(MAKELNX) -C kdev $@
+

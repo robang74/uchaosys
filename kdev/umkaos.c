@@ -88,6 +88,18 @@
 
 typedef const uint32_t cu32_t;
 
+#define  STR(s) "#s"
+#define XSTR(s) STR(s)
+
+#if 0 //RAF: sha1sum test during make
+#ifndef _CMDNAME
+#define _CMDNAME "uchaos"
+#endif
+#define  CMDNAME XSTR(_CMDNAME)
+#else
+#define  CMDNAME "uchaos"
+#endif
+
 #ifdef  COPY_SZE
   #pragma message "Using copy buf as umks_head"
   #define umks_head ((const uint8_t *)copy)
@@ -95,7 +107,7 @@ typedef const uint32_t cu32_t;
   static const
   uint8_t umks_head[] = {
     "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
-    "\n//> Executing uChaoSys::umkaos " VERSION
+    "\n//> Executing uChaoSys::" CMDNAME " " VERSION
     "\n//> Use w/arg N for 2^N 64bit dataout\n"
     "\n \0\0\0"
   };

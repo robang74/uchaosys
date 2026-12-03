@@ -114,13 +114,13 @@
 
 #endif /////////////////////////////////////////////////////////////////////////
 
-#define AB  (6)
-#define ABL (AB-3)        //  2 or  3
-#define ABN (1<<AB)       // 32 or 64
-#define ABX (ABN-1)       // 31 or 63
-#define ABx ((ABN>>1)-1)  // 15 or 31
-#define ABy ((ABN>>2)-1)  //  7 or 15
-#define ABz ((ABN>>3)-1)  //  3 or  7
+#define AB  (4 + (sizeof(void *) >> 2))
+#define ABL (AB-3)         //  2 or  3
+#define ABN (1<<AB)        // 32 or 64
+#define ABX (ABN-1)        // 31 or 63
+#define ABx ((ABN>>1)-1)   // 15 or 31
+#define ABy ((ABN>>2)-1)   //  7 or 15
+#define ABz ((ABN>>3)-1)   //  3 or  7
 
 #define HASHSIZE (ABN >> 3)
 #define MAX_INPUT_SIZE (1024 << 3)
@@ -250,7 +250,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
       w ^= rotlbit(w, (w & 2) ? rot1 : rot2);
       return w;
   }
-  #ifndef _USE_MM4H
+  #ifndef _USE_MM4W
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
       #if USE_MTBL //RAF: this part remains to investigate deeper (novelty)

@@ -116,6 +116,25 @@
 
 #include "uchaos_seq.h"
 
+#if defined (_USE_MM4W) || defined (_USE_MM3W)
+# undef  VERSION
+# include "uchaos_dev.h"
+# pragma message "Using murmux3() as whitening hash"
+# define white_hash(x)  murmux3(x, 0)
+# define _comb32make(x) comb32make(x)
+# define archul_t void*
+#elif defined (_USE_MM4H) || defined (_USE_MM3H)
+# undef  VERSION
+# include "uchaos_dev.h"
+# warning "Using murmux3() to replace comb32make()"
+# define _comb32make(x) murmux3(x, 0)
+# define white_hash
+#else
+# define _comb32make(x) comb32make(x)
+# define archul_t void*
+# define white_hash
+#endif
+
 #ifdef _USE_RAW_CLOCK
 # ifdef CLOCK_MONOTONIC_RAW
 //RAF: raw clock source, no adjtimex
@@ -279,9 +298,9 @@ register uint64_t e,
   uint64_t register x ;
   *r = x = e^(e >> 32);
    e = (~e) ^ rotl5(x);
-  *m =   comb32make(x);
+  *m =  _comb32make(x);
    e = nano2rnd(e, *m);
-  return e;
+  return white_hash(e);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -295,11 +314,15 @@ static inline
 uint64_t nano4rnd(
 register uint64_t e)  {
   uint64_t register x ;
+  // RAF: just for test
+  if(sizeof(archul_t) <
+     sizeof(uint64_t)){
   x =   e  ^ (e >> 32);
   e = (~e) ^  rotl5(x);
-  x =    comb32make(x);
+  }
+  x =   _comb32make(x);
   e =   nano2rnd(e, x);
-  return e;
+  return white_hash(e);
 }
 
 void urnd_eclt(void) { _mr_e = nano1rnd(_mr_e); }
@@ -309,7 +332,7 @@ uint64_t urnd_emix(void) {
                  // RAF: single 64 bit var design is for x86_64
                 // and it should be challenged on big-endian or
                // 32bit archictures against be right and faster
-  return _mr_e;
+  return white_hash(_mr_e);
 }
 
 #endif

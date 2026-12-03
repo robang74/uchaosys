@@ -46,14 +46,20 @@ ldflags-y += $(LDFLAGS)"
 ################################################################################
 .PHONY: all urng dist sign clean veryclean deepclean distclean
 
+# s=$$(sha1sum kdev/u??ao? | cut -f1 -d' ' | sort);
+# a=$$(echo "$$s" | uniq | wc -l); b=$$(echo "$$s" | wc -l)
+# printf "sha1sum uniques: %d of %d\n" $$a $$b
+
+TARGETS := uckaos uckaox uctaos uctaox
+TARGETS += umkaos umkaox umtaos umtaox umcaos
+TARGETS += urkaos urkaox urtaos urtaox urcaos
+
 define list_targets
-	@printf "\nListing: $^\n"
-	@for f in $^; do ls -al $$f; \
+	@printf "\nListing 'urng' targets:\n"
+	@for f in $(TARGETS); do ls -al $$f; \
   	sha1sum $$f | grep -v /.conf | sed -e "s/^/      /"; done
 	@echo
 endef
-
-TARGETS := uchaos_tbl.h uckaos uckaox uctaos uctaox umcaos umkaos umtaos umtaox
 
 $(KDIR)/.conf:
 	$(MAKE) -C $(KDIR) olddefconfig
@@ -101,46 +107,60 @@ uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	   -Wno-format-extra-args -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
 
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+
+define compile
+	@printf "\nCompiling $1 ...\n"
+	$(OPTS) $(CC) -O1 $2 -I../usrl -s -o $1 -no-pie -Wl,--build-id=none -D_CMDNAME=$1 $3
+endef
+
 uckaos: uckaos.c uchaos_dev.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@
+	$(call compile,$@,$<,)
 
 uckaox: uckaos.c uchaos_dev.h uchaos_tbl.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MLTP  -D_USE_MM4H
+	$(call compile,$@,$<,-D_USE_MLTP -D_USE_MM4W)
 
 uctaos: uckaos.c uchaos_dev.h uchaos_tbl.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MTBL
+	$(call compile,$@,$<,-D_USE_MTBL)
 
 uctaox: uckaos.c uchaos_dev.h uchaos_tbl.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -D_USE_MTBL -D_USE_MM4H
+	$(call compile,$@,$<,-D_USE_MTBL -D_USE_MM4W)
+
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 umcaos: umkaos.c uchaos_seq.h uchaos_seq.c
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
-	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY
+	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY)
 
 umkaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
-	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MLTP
+	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MLTP)
 
 umkaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
-	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MLTP -D_USE_MM4H
+	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MLTP -D_USE_MM4W)
 
 umtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
-	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MTBL
+	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MTBL)
 
 umtaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
-	@printf "\nCompiling $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o $@ -no-pie \
-	   -Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MTBL -D_USE_MM4H
+	$(call compile,$@,$<,-Wno-format-extra-args -D_USE_FNCS -D_RNG_ONLY -D_USE_MTBL -D_USE_MM4W)
+
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+
+urcaos: umkaos.c uchaos_seq.h uchaos_seq.c
+	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY)
+
+urkaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
+	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MLTP)
+
+urkaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
+	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MLTP -D_USE_MM4W)
+
+urtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
+	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MTBL)
+
+urtaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
+	$(call compile,$@,$<,-Wno-format-extra-args -D_RNG_ONLY -D_USE_MTBL -D_USE_MM4W)
+
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 urngclean:
 	rm -f $(TARGETS) uchaos_tbl.h umkaosh $(KO_FILE)*

@@ -1,5 +1,10 @@
 ## uChaos test status
 
+> [!WARNING]
+> 
+> This file is obsolete in terms of results.<br>
+> Check the project top [README.md](../README.md#tests-passed)
+
 Constants used:
 
 ```

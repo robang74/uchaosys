@@ -28,8 +28,8 @@
 static const
 uint8_t ucks_head[] = {
   "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
-  "\n//> Executing uChaoSys::" CMDNAME " " VERSION
-  "\n//> Use w/arg N for bytesize dataout\n"
+  "\n//> Executing uChaoSys::" CMDNAME " v" VERSION
+  "\n//> Use RNG w/arg for N or 2^n bytes.\n"
   "\n \0\0\0"
 };
 

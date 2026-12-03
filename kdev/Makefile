@@ -96,10 +96,20 @@ sign: all
 
 RNDTSC ?= RNG_test stdin64 -tlmax 4M
 GRP ?= grep --color=always
+T ?= urtaox
+
+define preptesting
+	rm -f $1 uchaos_tbl.h && \
+  make $1 2>/dev/null | $(GRP) Prep && \
+  { ./$1 $$((1024*1024)) | $(RNDTSC) 2>&1; }|\
+      tee >&2 | $(GRP) FAIL && exit 1 ||:
+endef
 
 preptest:
-	@rm -f uctaos uchaos_tbl.h && { make uctaos 2>/dev/null | $(GRP) Prep; }
-	@./uctaos 512 | { $(RNDTSC) 2>&1 | tee >&2; } | $(GRP) FAIL && exit 1 ||:
+	@$(call preptesting,$(T))
+
+prepfull:
+	for i in $$(seq 1 128); do $(call preptesting,$(T)); done
 
 uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	@printf "\nPreparing $@ ...\n"

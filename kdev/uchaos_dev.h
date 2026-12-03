@@ -265,6 +265,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
       return z;
   }
   #else
+  #pragma message("Using the newer Murmur4 candidate hash")
   /* RAF: from the conservation of the oddity to the parity invariance
    *
    * The 'murmul2' constant should be odd, to preserve the oddity of the factor.

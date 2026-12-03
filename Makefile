@@ -511,5 +511,8 @@ runqemu: $(QEMU_FILES)
 # targets: userland TNGs ///////////////////////////////////////////////////////
 
 urng:
+	@$(MAKELNX) -C kdev $@ -j1
+
+urngclean:
 	@$(MAKELNX) -C kdev $@
 

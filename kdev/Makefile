@@ -103,7 +103,7 @@ T ?= urtaox
 define preptesting
 	rm -f $1 uchaos_tbl.h && \
   make $1 2>/dev/null | $(GRP) Prep && \
-  { ./$1 $$((1024*1024)) | $(RNDTSC) 2>&1; }|\
+  { ./$1 $$((4*1024*1024)) | $(RNDTSC) 2>&1; }|\
       tee >&2 | $(GRP) FAIL && exit 1 ||:
 endef
 
@@ -114,7 +114,7 @@ define compile
 #  	-Wno-format-extra-args
 endef
 
-preptest:
+preptest: $(T)
 	@$(call preptesting,$(T))
 
 prepfull:

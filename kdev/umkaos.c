@@ -108,7 +108,7 @@ typedef const uint32_t cu32_t;
   uint8_t umks_head[] = {
     "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
     "\n//> Executing uChaoSys::" CMDNAME " " VERSION
-    "\n//> Use w/arg N for 2^N 64bit dataout\n"
+    "\n//> Use RNG w/arg for N or 2^n bytes.\n"
     "\n \0\0\0"
   };
   #define COPY_SZE 128
@@ -291,6 +291,7 @@ int main(int argc, char *argv[]) {
       }
     }
   }
+  argn >>= 2;
 
   if(umks_head && umks_head[0]) {
 #if RNG_ONLY

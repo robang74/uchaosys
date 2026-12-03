@@ -16,31 +16,52 @@
 
 #include "uchaos_dev.h"
 
+#if 0 //RAF: sha1sum test during make
+#ifndef _CMDNAME
+#define _CMDNAME "uchaos"
+#endif
+#define  CMDNAME XSTR(_CMDNAME)
+#else
+#define  CMDNAME "uckaos"
+#endif
+
 static const
 uint8_t ucks_head[] = {
   "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
-  "\n//> Executing uChaoSys::uckaos " VERSION
-  "\n//> Use w/arg N for each 8KB dataout\n"
+  "\n//> Executing uChaoSys::" CMDNAME " " VERSION
+  "\n//> Use w/arg N for bytesize dataout\n"
   "\n \0\0\0"
 };
 
 int main(int argc, char *argv[]) {
   archul_t ebuf[EBUF_ITEMS];
-  size_t n, rept = 1, len = sizeof(ebuf);
+  size_t n, argn, len = sizeof(ebuf);
 
   n = write(2, ucks_head, sizeof(ucks_head));
-  if(argc > 1) rept = atol(argv[1]);
+  // for-loop is optimised for 32bit
+  if(argc & 2) {
+    argn = atol(argv[1]);
+    if(argn < 4) argn = 4;
+    if(argn < 64) {
+      if(argn > 31) {
+        argn  = 1ULL << 31;
+      } else {
+        argn  = 1ULL << argn;
+      }
+    }
+  } else return 0;
 
   __init4_djb2tum(ebuf, EBUF_ITEMS);
   n = write(2, "\n", 1);
-  if(!kbuf || !rept) {
+  if(!kbuf || !argn) {
     n = write(fileno(stdout), (u8 *)ebuf, len);
-    return rept ? -1 : 0;
+    return argn ? -1 : 0;
   }
 
-  while(rept--) {
-    len = _unprotected_interuptible_kbuf_fill(MAX_INPUT_SIZE);
-    n = write(fileno(stdout), (u8 *)kbuf, len);
+  while(argn > 0) {
+    #define MIN(a,b) ((a > b) ? b : a)
+    len   = _unprotected_interuptible_kbuf_fill(MAX_INPUT_SIZE);
+    argn -= write(fileno(stdout), (u8 *)kbuf, MIN(argn, len));
   }
   return 0; // exit() does free() et al.
 }

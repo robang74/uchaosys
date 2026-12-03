@@ -296,6 +296,16 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    * the door is open to prove meaningful statements about avalanche and
    * uniformity for the Murmur3 hash extended and generalised on that ring.
    */
+  #if USE_MTBL
+  # pragma message  ("USE_MTBL enforces murmul1<=>mul2 anti-collision")
+  /*
+   * Potentially, murmul1 and murmul2 can collide w/ f = 1/MTBL_SZE (1/64)
+   * and the complementing it, isn't necessarly better than do a rotlbit()
+   */
+  # define murmul1_ ({ archul_t _m = murmul1; murmul1 != murmul2 ? _m : ~_m; })
+  #else
+  # define murmul1_ ((archul_t)murmul1)
+  #endif
   __attribute__((always_inline))
   static inline archul_t murmux3
     (register archul_t z,
@@ -306,7 +316,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    *  is doing a promising good job.   = Correction: self-XOR in its 1st row.
    */
       z ^= (z << (ABx-2)); //--------> ^ Breaking bad:  z  = (z >> (ABx-2)); #T
-      p ^=  z *  murmul1 ; //           Original does:  x  = (z >> (ABx-2)); #1
+      p ^=  z *  murmul1_; //           Original does:  x  = (z >> (ABx-2)); #1
       p ^= (p >> (ABx  )); //<------------------------- p ^=  x *  murmul1 ; #2
       z  =   murmul2 *  p; //          !     Conflating these two oprations,
       z ^= 1&murmul2 ?0:p; //          !     elides x as temporary variable,
@@ -517,7 +527,7 @@ enforcedquit:
  * A more robust solution is using the -ftrivial-auto-var-init=zero by gcc.
  */
     ons = ent = tns = b0 = b1 = 0;         // zeroing for safety before return
-    dlt = dff = excp = i = j = 0;          // i,j as volatile do memory barrier
+    dlt = dff = excp = i =  j = 0;         // i,j as volatile do memory barrier
                                            // unfortunately compiler can skip.
 
 #ifdef _PROVIDE_STATS

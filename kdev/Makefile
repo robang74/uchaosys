@@ -94,7 +94,7 @@ sign: all
 
 %.o: %.c %.h
 
-RNDTSC ?= RNG_test stdin64 -tlmax 4M
+RNDTSC ?= ../prnd/RNG_test stdin64 -tlmax 4M
 GRP ?= grep --color=always
 T ?= urtaox
 

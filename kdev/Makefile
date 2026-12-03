@@ -50,9 +50,9 @@ ldflags-y += $(LDFLAGS)"
 # a=$$(echo "$$s" | uniq | wc -l); b=$$(echo "$$s" | wc -l)
 # printf "sha1sum uniques: %d of %d\n" $$a $$b
 
-TARGETS := uckaos uckaox uctaos uctaox
-TARGETS += umkaos umkaox umtaos umtaox umcaos
-TARGETS += urkaos urkaox urtaos urtaox urcaos
+TARGETS := uccaos uckaos uckaox uctaos uctaox
+TARGETS += umcaos umkaos umkaox umtaos umtaox
+TARGETS += urcaos urkaos urkaox urtaos urtaox
 
 define list_targets
 	@printf "\nListing 'urng' targets:\n"
@@ -94,6 +94,8 @@ sign: all
 
 %.o: %.c %.h
 
+#0 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+
 RNDTSC ?= ../prnd/RNG_test stdin64 -tlmax 4M
 GRP ?= grep --color=always
 T ?= urtaox
@@ -103,6 +105,13 @@ define preptesting
   make $1 2>/dev/null | $(GRP) Prep && \
   { ./$1 $$((1024*1024)) | $(RNDTSC) 2>&1; }|\
       tee >&2 | $(GRP) FAIL && exit 1 ||:
+endef
+
+define compile
+	@printf "\nCompiling $1 ...\n"
+	$(OPTS) $(CC) -O1 $2 -I../usrl -s -o $1 -no-pie \
+  	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY  $3
+#  	-Wno-format-extra-args
 endef
 
 preptest:
@@ -117,17 +126,13 @@ uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	   -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
-define compile
-	@printf "\nCompiling $1 ...\n"
-	$(OPTS) $(CC) -O1 $2 -I../usrl -s -o $1 -no-pie \
-  	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY  $3
-#  	-Wno-format-extra-args
-endef
+uccaos: uckaos.c uchaos_dev.h
+	$(call compile,$@,$<,)
 
 uckaos: uckaos.c uchaos_dev.h
-	$(call compile,$@,$<,)
+	$(call compile,$@,$<,-D_USE_MLTP)
 
 uckaox: uckaos.c uchaos_dev.h uchaos_tbl.h
 	$(call compile,$@,$<,-D_USE_MLTP -D_USE_MM4W)
@@ -138,7 +143,7 @@ uctaos: uckaos.c uchaos_dev.h uchaos_tbl.h
 uctaox: uckaos.c uchaos_dev.h uchaos_tbl.h
 	$(call compile,$@,$<,-D_USE_MTBL -D_USE_MM4W)
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#2 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 umcaos: umkaos.c uchaos_seq.h uchaos_seq.c
 	$(call compile,$@,$<,-D_USE_FNCS)
@@ -155,10 +160,10 @@ umtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
 umtaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
 	$(call compile,$@,$<,-D_USE_FNCS -D_USE_MTBL -D_USE_MM4W)
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#3 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 urcaos: umkaos.c uchaos_seq.h uchaos_seq.c
-	$(call compile,$@,$<,-D_RNG_ONLY)
+	$(call compile,$@,$<,)
 
 urkaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
 	$(call compile,$@,$<,-D_USE_MLTP)
@@ -172,7 +177,7 @@ urtaos: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
 urtaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
 	$(call compile,$@,$<,-D_USE_MTBL -D_USE_MM4W)
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#4 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
 urngclean:
 	rm -f $(TARGETS) uchaos_tbl.h umkaosh $(KO_FILE)*

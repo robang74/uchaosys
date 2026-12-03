@@ -182,7 +182,7 @@ defconfig:
 
 _sources: $(SDIR)/.done qemu/src/.done
 
-sources: _defconfig 
+sources: _defconfig
 	@$(call print_start,"","")
 	@$(MAKELNX) _$@
 	@$(call print_stop)

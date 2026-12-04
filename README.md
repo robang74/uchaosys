@@ -26,7 +26,11 @@ The ELF32 static linked 5KB self-extracting executable-binary MurMur3-plain `umk
 
 > [!WARNING]
 >
-> Despite `umkaos`/`32` is such a great RNG ─ its output analysis helped to spot on a *yet-to-confirm* [mistake](https://github.com/robang74/nist-sts/commit/29b654c7e68bbfa317815df19815ad61b6990d15) in a well-known NIST STS implementation ─ up to v0.74 includes { possibly, at least, *yet-to-debug*, and *easy-to-fix*, but relevant } **one** mistake (potentially affecting the MurMur3-tables extended version) that makes it **NOT** immediately AS-IS eligible for NIST certification, in all its configurable implementations, at least. In short: it is good but it is fallible, as usual. Fortunately, it is fixable, as well.
+> Despite `umkaos`/`32` is such a great RNG ─ its output analysis helped to spot on a *yet-to-confirm* [mistake](https://github.com/robang74/nist-sts/commit/29b654c7e68bbfa317815df19815ad61b6990d15) in a well-known NIST STS implementation ─ up to [v0.74](https://github.com/robang74/uchaosys/tree/v074) includes { possibly, at least, *yet-to-debug*, and *easy-to-fix*, but relevant } **one** mistake (potentially affecting the MurMur3-tables extended version) that makes it **NOT** immediately AS-IS eligible for NIST certification, in all its configurable implementations, at least.
+
+**In short**
+
+uChaos as paradigm shift, is solid but it as TRNG implementation can be fallible, obviously, like every human activities. Fortunately, it is fixable, as well. In fact, the **v0.75** aims to fix the marginal issues and expand the RNG implementations by compile time definitions. Here "marginal" should be intended that they did not prevent to pass the most challenging tests. For example, take a look to the [joke](](https://github.com/robang74/uchaosys/blob/v075/jokes/mm3h-some-interesting-proprierties.png)) about dropping by porpouse half of entropy and still pass the tests, just to have an idea about **how** rating the minimal entropy required for functioning.
 
 ---
 

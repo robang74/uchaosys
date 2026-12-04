@@ -194,6 +194,32 @@
  * applying a deterministic operations on data in which entropy from the HW
  * jittering which has been on purpose observed, mixing it in whatever junk
  * that iterations do, and whitening the whole by a non-cryptographic hash.
+ *
+ *                            +---------+
+ *     In(d0..dn, t0..tn) --> | CPU/RAM | --> Out(d'0..d'n, t'0-->t'n)
+ *                            +---------+
+ *
+ * Modern CPU/RAM hardware is deterministic in Input / Output but they aren't
+ * totally deterministic in terms of time of deliver (t'a-ta) is not constant
+ * the average time ΔT is the latency (or processing time) and the variations
+ * are spread into a range (jittering) for which (t'a-ta) = <ΔT> ± δt. Hence,
+ * removing the average <AT> on the same operation, it remains δt-jittering.
+ *
+ * Under this PoV, more stable is the <AT>, more reliable and fined grained
+ * can be observable the δt-jittering. Combined with a high-resolution timer
+ * which usually is available on modern system (monotonic nS time) the amount
+ * of entropy that can be injected into a PRNG datastream is relevant.
+ *
+ * How much relevant? Consider that removing the first XOR and zeroing the
+ * least 29 significative bits (about half of entropy due to the initial non
+ * uniformity of time difference, by construction) the remaining is enough
+ * to allow the whitening hash to provide a enough stochastics in output.
+ *
+ * The last is THE claim, because we have no clue about how to separate what
+ * is stochastics randomness from a deterministic PRNG for which we do not
+ * know the initial seeding. uChaos resolves providing a clear transparent
+ * view about its internals and "secrets seeding" (none). In principle, and
+ * in practice the dilemma is about "cutting off" the entropy contribute.
  */
 
 typedef u64 __attribute__((aligned(HASHSIZE))) archul_t;

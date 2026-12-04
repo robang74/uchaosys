@@ -169,6 +169,33 @@
 #define align_t(t, x)  ({ uintptr_t _m = sizeof(t) -1; \
                                   (typeof(x))(((uintptr_t)(x) + _m) & ~_m); })
 
+/* RAF: memory alignment everywhere!
+ *
+ * Memory alignment prevents jittering in accessing it. Which is good for
+ * a common application but WHY preventing jittering by a code that is aiming
+ * collecting it to conduit entropy in output? Exactly for this very reason!
+ *
+ * The aim of uChaos, which is based on its paradigm shift, is based on let
+ * the hardware CPU/RAM flow and mix into the output stream to randomise it.
+ * While the process or the final hashing is in charge of whitening it, to
+ * provide just flat noise.
+ *
+ * Under this perspective, its functioning should run as smooth as possible
+ * and the un-aligned readings are made on purpose, not by chance because
+ * a compiler or another, an optimisation or another, has been chosen.
+ *
+ * In fact, uChaos TRNG is expected to work as a deterministic mechanisms
+ * and its output gently degraded to a PRNG (aka deterministic chaos) when
+ * the CPU/RAM hardware ceased to be a source of stochastic entropy.
+ *
+ * In short: uChaos don't create chaos, it delivers it.
+ *
+ * uChaos implementation avoid in any manner to mess up things rather than
+ * applying a deterministic operations on data in which entropy from the HW
+ * jittering which has been on purpose observed, mixing it in whatever junk
+ * that iterations do, and whitening the whole by a non-cryptographic hash.
+ */
+
 typedef u64 __attribute__((aligned(HASHSIZE))) archul_t;
 
 #define ABL_ALIGN(x) align_t(archul_t, x)

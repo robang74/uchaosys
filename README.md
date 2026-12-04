@@ -30,7 +30,7 @@ The ELF32 static linked 5KB self-extracting executable-binary MurMur3-plain `umk
 
 **In short**
 
-uChaos as paradigm shift, is solid but it as TRNG implementation can be fallible, obviously, like every human activities. Fortunately, it is fixable, as well. In fact, the **v0.75** aims to fix the marginal issues and expand the RNG implementations by compile time definitions. Here "marginal" should be intended that they did not prevent to pass the most challenging tests. For example, take a look to the [joke](](https://github.com/robang74/uchaosys/blob/v075/jokes/mm3h-some-interesting-proprierties.png)) about dropping by porpouse half of entropy and still pass the tests, just to have an idea about **how** rating the minimal entropy required for functioning.
+uChaos as paradigm shift, is solid but it as TRNG implementation can be fallible, obviously, like every human activities. Fortunately, it is fixable, as well. In fact, the **v0.75** aims to fix the marginal issues and expand the RNG implementations by compile time definitions. Here "marginal" should be intended that they did not prevent to pass the most challenging tests. For example, take a look to the [joke](https://github.com/robang74/uchaosys/blob/v075/jokes/mm3h-some-interesting-proprierties.png) about dropping by purpose half of entropy and still pass the tests, just to have an idea about **how** rating the minimal entropy required for functioning.
 
 ---
 

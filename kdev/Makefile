@@ -96,15 +96,15 @@ sign: all
 
 #0 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
-RNDTSC ?= ../prnd/RNG_test stdin64 -tlmax 4M
+RNDTSC ?= ../prnd/RNG_test stdin64 -tlmax 8M
 GRP ?= grep --color=always
 T ?= urtaox
 
 define preptesting
-	rm -f $1 uchaos_tbl.h && \
-  make $1 2>/dev/null | $(GRP) Prep && \
-  { ./$1 $$((4*1024*1024)) | $(RNDTSC) 2>&1; }|\
-      tee >&2 | $(GRP) FAIL && exit 1 ||:
+	rm -f $1 uchaos_tbl.h; \
+  { make $1 | $(GRP) Prep; } 2>/dev/null  || exit 1; \
+  { ./$1 24 2>/dev/null | $(RNDTSC) 2>&1; }| tee >&2 |\
+       $(GRP) FAIL && exit 1 ||:
 endef
 
 define compile
@@ -114,11 +114,12 @@ define compile
 #  	-Wno-format-extra-args
 endef
 
-preptest: $(T)
+preptest:
 	@$(call preptesting,$(T))
 
 prepfull:
-	for i in $$(seq 1 128); do $(call preptesting,$(T)); done
+	@printf "\nDoing prepfull $@ ...\n\n"
+	@for i in $$(seq 1 128); do $(call preptesting,$(T)); done
 
 uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	@printf "\nPreparing $@ ...\n"

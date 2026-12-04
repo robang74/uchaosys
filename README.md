@@ -34,6 +34,10 @@ uChaos as paradigm shift, is solid but it as TRNG implementation can be fallible
 
 ---
 
+![diagram](docs/deterministic-in-out-but-jittering-in-time.png)
+
+---
+
 ### Abstract
 
 uChaoSys is a minimal Linux system (2MB) running by a size-reduced musl-glib static-linked qemu (7.5MB, 2.55MB in [uzp](https://github.com/robang74/gzcmd.sh#uzpexec)) and cpu/ram jittering randomness init of Linux CRNG for a faster and safer boot (0.1s). The full binary snapshot is a self-sufficient and self-running system. United with sources and documentation (0.7MB) is an embedded Linux course including kernel internals/module basics that can be delivered in a 6MB tarball archive including static-linked PractRand `RNG_test` (0.9MB uzp).

@@ -180,7 +180,8 @@ defconfig:
 	@$(MAKELNX) _$@
 	@$(call print_stop)
 
-_sources: $(SDIR)/.done qemu/src/.done
+_sources: $(SDIR)/.done
+	@$(MAKELNX) qemu/src/.done
 
 sources: _defconfig
 	@$(call print_start,"","")

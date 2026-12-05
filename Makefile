@@ -296,7 +296,7 @@ busybox:
 # target: miniz ////////////////////////////////////////////////////////////////
 .PHONY: miniz
 
-minz/amalgamation/.done: cnfg/amalgamate.sh | .sync
+minz/amalgamation/.done: | cnfg/amalgamate.sh .sync
 	@$(call print_start,"","")
 	cp -alLf cnfg/amalgamate.sh minz/
 	cd minz && $(OPTS) SKIPTESTS=1 sh amalgamate.sh
@@ -327,9 +327,7 @@ usrl/uchaosbox: minz/amalgamation/.done | $(OUTPUT)/.done
 	@$(call print_stop)
 	@echo
 
-uchaos: kdev/$(KMOD)
-
-kdev/$(KMOD): minz/amalgamation/.done usrl/uchaosbox $(LNXPATH) kdev/$(KMOD)
+uchaos: minz/amalgamation/.done usrl/uchaosbox $(LNXPATH) kdev/$(KMOD)
 	@$(call print_start,"","")
 	@file kdev/$(KMOD) | cut -d, -f1,6-
 	@file kdev/$(KMOD) | cut -d, -f2-4
@@ -484,7 +482,7 @@ buildemu: buildsys
 
 buildsys: _toolchain
 	@$(call print_start,"","")
-	for tg in _bzImage _busybox miniz urng kdev/$(KMOD) rngtest; \
+	for tg in _bzImage _busybox miniz kdev/$(KMOD) rngtest; \
       do $(MAKELNX) $$tg || exit 1; done
 	@$(call print_stop)
 

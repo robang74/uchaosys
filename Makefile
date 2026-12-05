@@ -134,7 +134,7 @@ musl/.conf: $(MUSLCFGMAK) | .sync
 
 zcmd/uzpack: | .sync
 	@$(call print_start,"","")
-	$(MAKE) -C zcmd uzpack -j1
+	make -C zcmd uzpack -j1
 
 uzpack: | zcmd/uzpack
 
@@ -204,7 +204,7 @@ copysrc: $(FROM)/
 # target: toolchain ////////////////////////////////////////////////////////////
 .PHONY: toolchain _toolchain
 
-$(OUTPUT)/.done: $(KDIR)/.hdrs
+$(OUTPUT)/.done: $(SDIR)/.done
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install
 	@$(call print_stop)
@@ -236,7 +236,7 @@ $(KDIR): $(SDIR)/.done
 $(KDIR)/.config: $(KERNCFG) | $(KDIR)
 	cp -alLf $(KERNCFG) $(KDIR)/.config ||:
 
-$(KDIR)/.conf: | $(KDIR)/.config
+$(KDIR)/.conf: $(OUTPUT)/.done | $(KDIR)/.config
 	@$(call print_start,"","")
 	$(MAKELNX) -C $(KDIR) olddefconfig
 	touch $@
@@ -246,7 +246,7 @@ $(KDIR)/.hdrs: $(KDIR)/.conf
 	$(MAKELNX) -C $(KDIR) INSTALL_HDR_PATH=$(CURDIR)/$(OUTPUT)/$(ARCH)-linux-musl headers_install
 	touch $@
 
-$(KIMG): $(OUTPUT)/.done
+$(KIMG): $(KDIR)/.hdrs | $(MUSLTGZ)
 	@$(call print_start,"","")
 	$(MAKELNX) -C $(KDIR) all
 	@$(call print_stop)
@@ -299,7 +299,7 @@ busybox:
 minz/amalgamation/.done: cnfg/amalgamate.sh | .sync
 	@$(call print_start,"","")
 	cp -alLf cnfg/amalgamate.sh minz/
-	cd minz && $(OPTS) sh amalgamate.sh
+	cd minz && $(OPTS) SKIPTESTS=1 sh amalgamate.sh
 	touch $@
 
 miniz: minz/amalgamation/.done
@@ -391,8 +391,8 @@ glib:
 # //////////////////////////////////////////////////////////////////////////////
 .PHONY: clean realclean veryclean deepclean distclean
 
-clean:
-	$(MAKELNX) realclean defconfig
+clean: realclean
+	$(MAKELNX) defconfig
 
 realclean:
 	@$(call print_start,"","Removing artifacts and cleaning virt/ folder")

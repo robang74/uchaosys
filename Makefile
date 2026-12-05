@@ -121,7 +121,7 @@ resync:
 	@rm -f .sync
 	$(MAKELNX) .sync
 
-musl/.conf: $(MUSLCFGMAK) | .sync
+musl/.conf: | .sync $(MUSLCFGMAK)
 	@$(call print_start,"","")
 	mkdir -p musl/hashes $(PATHC_KDIR)
 	cp -arLf cnfg/hashes/*.sha1 musl/hashes/
@@ -218,7 +218,9 @@ $(MUSLTGZ): | $(OUTPUT)/.done
 	@$(call print_size,$@,m,MB)
 	@echo
 
-_toolchain: $(MUSLTGZ)
+musl/config.mak: | $(OUTPUT)/.done
+
+_toolchain: musl/config.mak bbox/.config $(KDIR)/.config | $(MUSLTGZ)
 
 toolchain:
 	@$(call print_start,"","")
@@ -236,12 +238,12 @@ $(KDIR): $(SDIR)/.done
 $(KDIR)/.config: $(KERNCFG) | $(KDIR)
 	cp -alLf $(KERNCFG) $(KDIR)/.config ||:
 
-$(KDIR)/.conf: | $(OUTPUT)/.done $(KDIR)/.config
+$(KDIR)/.conf: $(KDIR)/.config | $(OUTPUT)/.done
 	@$(call print_start,"","")
 	$(MAKELNX) -C $(KDIR) olddefconfig
 	touch $@
 
-$(KDIR)/.hdrs: $(KDIR)/.conf
+$(KDIR)/.hdrs: | $(KDIR)/.conf
 	@$(call print_start,"","")
 	$(MAKELNX) -C $(KDIR) INSTALL_HDR_PATH=$(CURDIR)/$(OUTPUT)/$(ARCH)-linux-musl headers_install
 	touch $@
@@ -276,7 +278,7 @@ bbox/.conf: bbox/.config
 	@$(call print_stop)
 	touch $@
 
-bbox/busybox.elf: bbox/.conf | $(OUTPUT)/.done
+bbox/busybox.elf: bbox/.config | $(OUTPUT)/.done bbox/.conf
 	rm -f $@
 	@$(call print_start,"","")
 	$(MAKELNX) -C bbox busybox
@@ -286,7 +288,7 @@ bbox/busybox.elf: bbox/.conf | $(OUTPUT)/.done
 	@file $@ | cut -d, -f1,2,4; $(call print_size,$@,k,KB)
 	@echo
 
-_busybox: bbox/busybox.elf
+_busybox: | bbox/busybox.elf
 
 busybox:
 	@$(call print_start,"","")
@@ -352,7 +354,7 @@ rngtest: prnd/RNG_test
 # target: install //////////////////////////////////////////////////////////////
 .PHONY: install glib
 
-$(CPIOTMP)/.done: bbox/busybox.elf | kdev/$(KMOD) usrl/uchaosbox  zcmd/uzpack
+$(CPIOTMP)/.done: | bbox/busybox.elf kdev/$(KMOD) usrl/uchaosbox zcmd/uzpack
 	@$(call print_start,"","")
 	mkdir -p $(CPIOTMP)/
 	cp -arf cpio/* $(CPIOTMP)/
@@ -463,7 +465,7 @@ qemu/output/$(QBIN): $(QEMUTODO) | zcmd/uzpack
 	@$(call print_start,"","")
 	cd qemu && rm -f output/$(QBIN) && sh make.sh
 	sh zcmd/uzpack.sh -9 qemu/output/$(QBIN) $(QBIN).uzp
-	mv -f $(QBIN).uzp qemu/output/$(QBIN)
+	cp -alLf $(QBIN).uzp qemu/output/$(QBIN)
 	touch $@
 	@$(call print_stop)
 

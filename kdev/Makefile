@@ -123,8 +123,7 @@ prepfull:
 
 uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	@printf "\nPreparing $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh \
-	   -D_USE_FNCS
+	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
 
 #1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #

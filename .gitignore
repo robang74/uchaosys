@@ -56,5 +56,5 @@ qemu/minz/miniz.o
 qemu/output
 qemu/build
 qemu/src
-.defcng
+.defcfg
 .sync

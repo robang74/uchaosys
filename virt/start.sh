@@ -123,7 +123,7 @@ nograp="-nographic -vga none -display none -serial mon:stdio"
 
 if [ "${QZERO:-0}" = "0" ]; then
   boxnme="-name tinylnx"
-  qaccel="-enable-kvm -cpu host,migratable=off,+invtsc"
+  qaccel="-enable-kvm -smp 2 -cpu host,migratable=off,+invtsc"
 # netisl="-netdev user,id=net0,restrict=yes"
   if [ "$QMACH" = "microvm" ]; then
     qaccel="$qaccel -M microvm,accel=kvm,x-option-roms=off,pit=off,pic=off,rtc=off,acpi=off"
@@ -166,6 +166,6 @@ cmd="$cmd $rundir/$qemubin -m ${QMSZE:-128M} -kernel ${kimg} -initrd ${rfsimg} $
 # Starting the QEMU configuraed virtual machine ################################
 
 echo "Syncing the disk ..."; sync
-exec sh -xc "$cmd"; stty sane; printf '\e[?7h'
+sh -xc "$cmd"; stty sane; printf '\e[?7h'
 echo; echo $cmd; echo
 

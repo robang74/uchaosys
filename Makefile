@@ -81,7 +81,7 @@ define print_status
 		echo "  $$i: $$ok"; done | grep -e ": $1$$"  || echo "  none"
 endef
 
-.PHONY: all update sources buildall install status _status
+.PHONY: all update sources buildall install status _status default
 
 all:
 	rm -f $(MAKELOG)
@@ -100,7 +100,7 @@ status:
 	@make _status | tee -a $(MAKELOG)
 
 # target: sources //////////////////////////////////////////////////////////////
-.PHONY: update defconfig _defconfig sources _sources uzpack resync
+.PHONY: update defconfig sources _sources uzpack resync
 
 MUSL_DPNDS := $(wildcard cnfg/Makefile.*)
 MUSL_DPNDS += $(wildcard cnfg/hashes/*.sha1)
@@ -165,26 +165,24 @@ updateminz: | .sync
 	cd minz && git fetch origin rfc1952 --jobs $(NCPU) \
 	  && git checkout FETCH_HEAD
 
-.dcfg: | .sync
+.defcfg: | .sync
 	rm -f $(KDIR)/.hdrs $(SDIR)/.done
 	rm -f bbox/.config bbox/.conf
 	rm -f musl/.conf $(MAKELOG)
 	cp -f cnfg/uchaos_tbl.h kdev
 	$(MAKELNX) musl/.conf
-	@touch .dcfg
-
-_defconfig: | .dcfg
+	@touch $@
 
 defconfig:
-	rm -f .dcfg
+	rm -f .defcfg
 	@$(call print_start,"","")
-	@$(MAKELNX) _$@
+	@$(MAKELNX) .defcfg
 	@$(call print_stop)
 
 _sources: $(SDIR)/.done | qemu/src/.done
 	@$(call print_stop)
 
-sources: _defconfig
+sources: .defcfg
 	@$(call print_start,"","")
 	@$(MAKELNX) _$@
 	@$(call print_stop)
@@ -195,7 +193,7 @@ copysrc: $(FROM)/
 	cp -arlLf $(FROM)/$(SDIR) musl/
 	cp -arlLf $(FROM)/qemu/v*.tar.* qemu/
 	rm -f $(SDIR)/.done
-	$(MAKELNX) defconfig
+	$(MAKELNX) .defcfg
 	@echo
 	@$(call print_stop)
 	du -ks qemu/v*.tar.* $(SDIR)
@@ -329,7 +327,9 @@ usrl/uchaosbox: minz/amalgamation/.done | $(OUTPUT)/.done
 	@$(call print_stop)
 	@echo
 
-uchaos: minz/amalgamation/.done usrl/uchaosbox $(LNXPATH) kdev/$(KMOD)
+uchaos: kdev/$(KMOD)
+
+kdev/$(KMOD): minz/amalgamation/.done usrl/uchaosbox $(LNXPATH) kdev/$(KMOD)
 	@$(call print_start,"","")
 	@file kdev/$(KMOD) | cut -d, -f1,6-
 	@file kdev/$(KMOD) | cut -d, -f2-4
@@ -401,7 +401,7 @@ realclean:
 	rm -rf $(ARTIFACTS) $(SDIR)/*.tmp
 	rm -f $(shell ls -1d virt/* 2>/dev/null | grep -v start.sh ||:)
 	@echo "Removing custom configuration files and links"
-	rm -f .dcfg
+	rm -f .defcfg
 # Protected by: test -e $lnxpath
 	rm -f $(LNXPATH)
 # Protected by: test -r musl/config.mak
@@ -474,7 +474,7 @@ virt/.done: qemu/output/$(QBIN)
 	$(MAKELNX) install
 	touch $@
 
-_buildemu: virt/.done |  $(KIMG) kdev/$(KMOD)
+_buildemu: virt/.done | $(KIMG) kdev/$(KMOD)
 	@$(call print_stop)
 
 buildemu: buildsys
@@ -484,13 +484,13 @@ buildemu: buildsys
 
 buildsys: _toolchain
 	@$(call print_start,"","")
-	for tg in _bzImage _busybox miniz uchaos rngtest; \
+	for tg in _bzImage _busybox miniz urng kdev/$(KMOD) rngtest; \
       do $(MAKELNX) $$tg || exit 1; done
 	@$(call print_stop)
 
 buildall: .sync
 	@$(call print_start,"","")
-	for tg in _defconfig _sources _buildemu; \
+	for tg in .defcfg _sources _buildemu; \
       do $(MAKELNX) $$tg || exit 1; done; sync
 	@$(call print_stop)
 
@@ -517,7 +517,7 @@ qemutest: $(QEMU_FILES) | $(CPIOTMP)/.done
 
 runqemu: $(QEMU_FILES) | $(CPIOTMP)/.done
 	@$(call print_start,"","Prepare and start the KVM 32MB machine")
-	cd virt && $(ENV_VARS) sh start.sh -qm32 -M q35
+	cd virt && $(ENV_VARS) sh start.sh -qm64 -M q35
 
 # targets: userland TNGs ///////////////////////////////////////////////////////
 

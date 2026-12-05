@@ -210,7 +210,7 @@ $(OUTPUT)/.done: $(SDIR)/.done
 	@$(call print_stop)
 	touch $@
 
-$(MUSLTGZ): $(OUTPUT)/.done
+$(MUSLTGZ): | $(OUTPUT)/.done
 	@$(call print_start,"","")
 	rm -f $@ && tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
 	@echo
@@ -236,7 +236,7 @@ $(KDIR): $(SDIR)/.done
 $(KDIR)/.config: $(KERNCFG) | $(KDIR)
 	cp -alLf $(KERNCFG) $(KDIR)/.config ||:
 
-$(KDIR)/.conf: $(OUTPUT)/.done | $(KDIR)/.config
+$(KDIR)/.conf: | $(OUTPUT)/.done $(KDIR)/.config
 	@$(call print_start,"","")
 	$(MAKELNX) -C $(KDIR) olddefconfig
 	touch $@
@@ -246,7 +246,7 @@ $(KDIR)/.hdrs: $(KDIR)/.conf
 	$(MAKELNX) -C $(KDIR) INSTALL_HDR_PATH=$(CURDIR)/$(OUTPUT)/$(ARCH)-linux-musl headers_install
 	touch $@
 
-$(KIMG): $(KDIR)/.hdrs | $(MUSLTGZ)
+$(KIMG): $(KDIR)/.config | $(KDIR)/.hdrs $(MUSLTGZ)
 	@$(call print_start,"","")
 	$(MAKELNX) -C $(KDIR) all
 	@$(call print_stop)

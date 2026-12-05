@@ -1,0 +1,62 @@
+## BOOT SCREEN v0.75 tag:boot60ms
+
+	/dev/shm:	   12727 kB of RAM
+	MemTotal:          56252 kB
+	MemAvailable:      50908 kB
+
+Module creates /dev/uchaos which can be initialised with 8-zeros
+--------------------------------------------------------------------------------
+
+filename:       /lib/modules/5.15.210/uchaos_dev.ko
+author:         Roberto A. Foglietta <roberto.foglietta@gmail.com>
+description:    Stochastic scheduler-jitter chaos RNG stream device
+license:        GPL v2
+parm:           loop_mult: Nun. of turns before providing the output (1:[1]:7)
+parm:           init_runs: N. init runs as Lyapunov decoherence time (1:[7]:63)
+parm:           min_delta: Min. expected variance o/wise extra pass  (1:[3]:255)
+parm:           entr_qlty: Entropy source's quality for the kernel (1:[100]:1000)
+parm:           verbosity: Verbosity level is for debug / testing only (0:[4]:8)
+parm:           badb_init: Badboy mode enforces the kernel's crng init ([0]:1:2)
+version:        0.7.1
+srcversion:     5F2059EB77C07E79B5E8AAB
+depends:        
+vermagic:       5.15.210 mod_unload 
+
+Linux uchaosys 5.15.210 #14 Sat Dec 5 22:28:01 CET 2026 x86_64 GNU/Linux
+
+[    0.022157] uchaos: Init mts 4096B access x7 times: 119 < 149.4 > 261 nS
+[    0.022161] uchaos: Init (bb:1,ts:1,eb:4) entropy source, quality: 100
+[    0.022169] random: crng init done
+
+     ===============================================
+     Welcome to Minimal Linux System for QEMU x86_64
+     Boot time 0.020s at /init + 0.042s at usr shell
+     Boot UUID: 6ccb0088-601a-4545-ad0d-3c24568e985a
+     ===============================================
+      type command 'reboot -f' to shutdown this VM
+
+root@uchaosys:~# free
+              total        used        free      shared  buff/cache   available
+Mem:          56252        2404       52276           0        1572       50744
+Swap:             0           0           0
+root@uchaosys:~# df -h
+Filesystem                Size      Used Available Use% Mounted on
+tmpfs                    16.0K         0     16.0K   0% /dev
+tmpfs                    12.4M         0     12.4M   0% /dev/shm
+root@uchaosys:~# cat /etc/os-release 
+VERSION="0.7.5"
+NAME="uChaoSys Linux"
+HOME_URL="https://github.com/robang74/uchaosys"
+root@uchaosys:~# qq
+[  139.777440] reboot: Restarting system
+
+/home/roberto/robang74/uchaosys/virt/qemu-system-x86_64 \
+-m 64 -kernel /home/roberto/robang74/uchaosys/virt/bzImage \
+-initrd /home/roberto/robang74/uchaosys/virt/initramfs.cpio.gz \
+-nographic -vga none -display none -serial mon:stdio -no-reboot \
+-name tinylnx -enable-kvm -smp 2 -cpu host,migratable=off,+invtsc \
+-M q35,accel=kvm,usb=off,vmport=off,dump-guest-core=off -boot order=dc \
+-overcommit mem-lock=on -net none -append 'quiet HOST=x86_64 root=/dev/ram0 \
+init=/linuxrc 8250.nr_uarts=4 console=ttyS0,115200n8 net.ifnames=0 nokaslr \
+rcutree.rcu_expedited=1 ' -bios bios-microvm.bin -overcommit mem-lock=off \
+-run-with async-teardown=on,exit-with-parent=on

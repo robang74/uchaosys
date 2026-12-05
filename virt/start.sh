@@ -156,8 +156,8 @@ cmdlnx="-append '$cmdlnx rcutree.rcu_expedited=1 ${KARGS:-}'"
 # disable this line if it creates trouble because ulimit -l isn't friendly
 grep -qi uchaos /etc/os-release || qaccel="$qaccel -overcommit mem-lock=on"
 
-test $singlcpu -ne 0 -a which taskset >/dev/null &&
-  cmd='taskset -cp $(awk "{print \$39}" /proc/self/stat) $$ && exec '
+# test $singlcpu -ne 0 && which taskset >/dev/null &&
+#  cmd='taskset -cp $(awk "{print \$39}" /proc/self/stat) $$ && exec '
 
 cmd="$cmd $rundir/$qemubin -m ${QMSZE:-128M} -kernel ${kimg} -initrd ${rfsimg} ${nograp:-} \
      -no-reboot ${boxnme:-} ${qaccel:-} ${netisl:-} ${cmdlnx:-} ${QARGS:-} \

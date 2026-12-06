@@ -167,7 +167,7 @@ updatezcmd: | .sync
 
 updateminz: | .sync
 	@$(call print_start,"","")
-	@$(call subrepo_update,miniz,rfc1952,minz)
+	@$(call subrepo_update,miniz,uchaosys,minz)
 
 updatemusl: | .sync
 	@$(call print_start,"","")

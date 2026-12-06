@@ -151,20 +151,27 @@ $(SDIR)/.done: cnfg/musl-gcc-cp-make-lang-in.patch | musl/.conf
 update: | .sync
 	@$(call print_stop)
 
-updatebbox: | .sync
-	@echo "Updating busybox at the uchaosys branch HEAD"
-	cd bbox && git fetch origin uchaosys --jobs $(NCPU) \
+define subrepo_update
+	@echo "Updating $1 at the $2 branch HEAD"
+	cd $3 && git fetch origin $2 --jobs $(NCPU) \
 	  && git checkout FETCH_HEAD
+endef
+
+updatebbox: | .sync
+	@$(call print_start,"","")
+	@$(call subrepo_update,busybox,uchaosys,bbox)
 
 updatezcmd: | .sync
-	@echo "Updating zcmd at the main branch HEAD"
-	cd zcmd && git fetch origin master --jobs $(NCPU) \
-	  && git checkout FETCH_HEAD
+	@$(call print_start,"","")
+	@$(call subrepo_update,uzpexec,master,zcmd)
 
 updateminz: | .sync
-	@echo "Updating minz at the main branch HEAD"
-	cd minz && git fetch origin rfc1952 --jobs $(NCPU) \
-	  && git checkout FETCH_HEAD
+	@$(call print_start,"","")
+	@$(call subrepo_update,miniz,rfc1952,minz)
+
+updatemusl: | .sync
+	@$(call print_start,"","")
+	@$(call subrepo_update,musl,master,musl)
 
 .defcfg: | .sync
 	@$(call print_start,"","")

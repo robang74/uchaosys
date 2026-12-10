@@ -28,10 +28,13 @@
 #endif
 
 #define BLOCK_BYTES 64
+#define MAX_SIZE(a, b) (((a) > (b)) ? (a) : (b))
 
 _Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 65536,
                "SEED_BYTES out of supported range");
-_Static_assert(OUT_BYTES >= 1  && OUT_BYTES <= 65536,
+_Static_assert((SEED_BYTES & (SEED_BYTES - 1)) == 0,
+               "SEED_BYTES must be a power of two");
+_Static_assert(OUT_BYTES >= 1 && OUT_BYTES <= 65536,
                "OUT_BYTES out of supported range");
 _Static_assert(
     (OUT_BYTES >= SEED_BYTES) ||
@@ -39,12 +42,6 @@ _Static_assert(
      ((SEED_BYTES / OUT_BYTES) & ((SEED_BYTES / OUT_BYTES) - 1)) == 0),
     "For contraction, SEED_BYTES must be a power-of-two multiple of OUT_BYTES");
 
-/*
- * Returns:
- *    1 on full read of `len` bytes
- *    0 on clean EOF at a boundary (0 bytes read)
- *   -1 on error or unexpected partial read before EOF
- */
 static int read_full(int fd, void *buf, size_t len)
 {
     uint8_t *p = buf;
@@ -57,9 +54,9 @@ static int read_full(int fd, void *buf, size_t len)
             rem -= (size_t)n;
         } else if (n == 0) {
             if (rem == len)
-                return 0; /* clean EOF between records */
+                return 0;
             errno = EPIPE;
-            return -1;    /* truncated record */
+            return -1;
         } else if (errno != EINTR) {
             return -1;
         }
@@ -110,9 +107,31 @@ static inline void store32_le(uint8_t *p, uint32_t x)
     p[3] = (uint8_t)(x >> 24);
 }
 
+static inline uint64_t load64_le(const uint8_t *p)
+{
+    return ((uint64_t)load32_le(p + 4) << 32) | (uint64_t)load32_le(p);
+}
+
+static inline void store64_le(uint8_t *p, uint64_t x)
+{
+    store32_le(p,     (uint32_t)x);
+    store32_le(p + 4, (uint32_t)(x >> 32));
+}
+
 static inline uint32_t rotl32(uint32_t x, unsigned n)
 {
     return (x << n) | (x >> (32 - n));
+}
+
+/* MurmurHash3 64-bit finalizer (fmix64) */
+static inline uint64_t murmur3_fmix64(uint64_t k)
+{
+    k ^= k >> 33;
+    k *= 0xff51afd7ed558ccdULL;
+    k ^= k >> 33;
+    k *= 0xc4ceb9fe1a85ec53ULL;
+    k ^= k >> 33;
+    return k;
 }
 
 #define QR(a, b, c, d) do { \
@@ -174,7 +193,6 @@ static void chacha20_block(const uint8_t key[32],
 
 #undef QR
 
-/* XOR-fold `in_len` bytes into `out_len` bytes (where in_len is a multiple of out_len). */
 static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_len)
 {
     memcpy(out, in, out_len);
@@ -199,21 +217,33 @@ int main(void)
         }
 
         if (OUT_BYTES > SEED_BYTES) {
-            /* Expand with fast key reset (forward-secure re-keying per block). */
             uint8_t key[32] = {0};
             uint8_t ks[BLOCK_BYTES];
             size_t written = 0;
             uint64_t counter = 0;
 
             /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
-            for (size_t i = 0; i < SEED_BYTES; ++i)
-                key[i & 31] ^= seed[i];
+            for (size_t i = 0; i < MAX_SIZE(SEED_BYTES, 32); ++i)
+                key[i & 31] ^= seed[i & (SEED_BYTES - 1)];
 
             /* Initial key-whitening / fast key reset when seed is shorter than 256 bits. */
+            #if 0
             if (SEED_BYTES < 32) {
                 chacha20_block(key, counter++, ks);
                 memcpy(key, ks + 32, 32);
             }
+            #endif
+            #if 0
+            if (SEED_BYTES < 32) {
+                for (size_t off = 0; off < 32; off += 4) {
+                    uint64_t w = load64_le(key + (off & 24));
+                    w ^= (uint64_t)off * 0x9e3779b97f4a7c15ULL + (uint64_t)SEED_BYTES;
+                    w = murmur3_fmix64(w);
+                    store64_le(key + (off & 24), w);
+                }
+            }
+            #endif
+            // RAF: no matter what, below 8 bytes as seed lenght over 32, it fails
 
             while (written < OUT_BYTES) {
                 size_t chunk = OUT_BYTES - written;
@@ -224,7 +254,6 @@ int main(void)
                 memcpy(out + written, ks, chunk);
                 written += chunk;
 
-                /* Fast key reset: replace key from upper 32 bytes before next block. */
                 if (written < OUT_BYTES)
                     memcpy(key, ks + 32, 32);
             }
@@ -232,7 +261,6 @@ int main(void)
             secure_wipe(key, sizeof(key));
             secure_wipe(ks, sizeof(ks));
         } else {
-            /* Compress / shrink by XOR-folding SEED_BYTES down to OUT_BYTES. */
             xor_fold(out, OUT_BYTES, seed, SEED_BYTES);
         }
 

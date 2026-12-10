@@ -1,10 +1,12 @@
 /*
  * (c) 2026, Roberto A. Foglietta <roberto.foglietta@gmail.com>, GPLv2
  *
+ * The current version (#8) apparently can run with 1 byte as seed per cycle
+ * when it is feeded by umkaos, working as a CSPRNG 8-bit to 512-bit output.
+ *
  * gcc -O3 -march=native -std=c11 -Wall -Wextra -Wpedantic x4cha.c -o x4cha
  *     -DSEED_BYTES=1..[16]..64 expansion ratio 1:64 ... 1:1, default 1:4
  *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1      
- * min -DSEED_BYTES=8 before umkaos fails against PractRand stdin64
  *
  * usage: dd if=/dev/urandom count=1 | x2cha  
  *
@@ -204,21 +206,27 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
 
 int main(void)
 {
+    uint8_t key[32] = {0};
+    uint8_t ks[BLOCK_BYTES];
     uint8_t seed[SEED_BYTES];
     uint8_t out[OUT_BYTES];
 
     for (;;) {
         int ret = read_full(STDIN_FILENO, seed, SEED_BYTES);
-        if (ret == 0)
+        if (ret == 0) {
+            secure_wipe(key, sizeof(key));
+            secure_wipe(ks, sizeof(ks));
             return EXIT_SUCCESS;
+        }
         if (ret < 0) {
             perror("read stdin");
+            secure_wipe(key, sizeof(key));
+            secure_wipe(ks, sizeof(ks));
             return EXIT_FAILURE;
         }
 
         if (OUT_BYTES > SEED_BYTES) {
-            uint8_t key[32] = {0};
-            uint8_t ks[BLOCK_BYTES];
+
             size_t written = 0;
             uint64_t counter = 0;
 
@@ -253,19 +261,29 @@ int main(void)
                 chacha20_block(key, counter++, ks);
                 memcpy(out + written, ks, chunk);
                 written += chunk;
-
-                if (written < OUT_BYTES)
-                    memcpy(key, ks + 32, 32);
+                #if 0
+                for (size_t i = 0; i < MAX_SIZE(sizeof(ks), 32); ++i)
+                    key[i & 31] ^= ks[i & (sizeof(ks) - 1)];
+                #endif
             }
 
-            secure_wipe(key, sizeof(key));
-            secure_wipe(ks, sizeof(ks));
+            #if 1
+            /* RAF: this apparently, against PractRand, it works better than
+             * everything else tried before, and it is the only one that keeps
+             * running above 512MB with 4 bytes of seeding per cycle from umkaos
+             */
+            for (size_t i = 0; i < MAX_SIZE(sizeof(ks), 32); ++i)
+                key[i & 31] ^= ks[i & (sizeof(ks) - 1)];
+
+            #endif
         } else {
             xor_fold(out, OUT_BYTES, seed, SEED_BYTES);
         }
 
         if (write_full(STDOUT_FILENO, out, OUT_BYTES) < 0) {
             perror("write stdout");
+            secure_wipe(key, sizeof(key));
+            secure_wipe(ks, sizeof(ks));
             return EXIT_FAILURE;
         }
     }

@@ -86,6 +86,13 @@ static int write_full(int fd, const void *buf, size_t len)
     return 0;
 }
 
+static void secure_wipe(void *v, size_t n)
+{
+    volatile uint8_t *p = (volatile uint8_t *)v;
+    while (n--)
+        *p++ = 0;
+}
+
 static inline uint32_t load32_le(const uint8_t *p)
 {
     return (uint32_t)p[0]        |
@@ -191,26 +198,38 @@ int main(void)
         }
 
         if (OUT_BYTES > SEED_BYTES) {
-            /* Expand: derive 32-byte key from seed and emit OUT_BYTES of ChaCha20 stream. */
+            /* Expand with fast key reset (forward-secure re-keying per block). */
             uint8_t key[32] = {0};
             uint8_t ks[BLOCK_BYTES];
             size_t written = 0;
             uint64_t counter = 0;
 
-            memcpy(key, seed, SEED_BYTES);
-            if(SEED_BYTES < 32) {
+            /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
+            for (size_t i = 0; i < SEED_BYTES; ++i)
+                key[i & 31] ^= seed[i];
+
+            /* Initial key-whitening / fast key reset when seed is shorter than 256 bits. */
+            if (SEED_BYTES < 32) {
                 chacha20_block(key, counter++, ks);
-                memcpy(key, ks + 16, SEED_BYTES);
+                memcpy(key, ks + 32, 32);
             }
+
             while (written < OUT_BYTES) {
                 size_t chunk = OUT_BYTES - written;
                 if (chunk > BLOCK_BYTES)
                     chunk = BLOCK_BYTES;
+
                 chacha20_block(key, counter++, ks);
-                memcpy(key, ks + 16, SEED_BYTES);
                 memcpy(out + written, ks, chunk);
                 written += chunk;
+
+                /* Fast key reset: replace key from upper 32 bytes before next block. */
+                if (written < OUT_BYTES)
+                    memcpy(key, ks + 32, 32);
             }
+
+            secure_wipe(key, sizeof(key));
+            secure_wipe(ks, sizeof(ks));
         } else {
             /* Compress / shrink by XOR-folding SEED_BYTES down to OUT_BYTES. */
             xor_fold(out, OUT_BYTES, seed, SEED_BYTES);

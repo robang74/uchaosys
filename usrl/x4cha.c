@@ -18,53 +18,64 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Override at compilation: -DSEED_BYTES=16, 32, etc. */
 #ifndef SEED_BYTES
-#define SEED_BYTES  16
+#define SEED_BYTES 16
 #endif
+
+#ifndef OUT_BYTES
+#define OUT_BYTES  64
+#endif
+
 #define BLOCK_BYTES 64
 
-_Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 2048,
-               "SEED_BYTES must be between 1 and 1024");
-_Static_assert((SEED_BYTES & (SEED_BYTES - 1)) == 0,
-               "SEED_BYTES must be a power of two");
-_Static_assert(BLOCK_BYTES > SEED_BYTES && BLOCK_BYTES % SEED_BYTES == 0,
-               "BLOCK_BYTES must be a N x SEED_BYTES");
+_Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 65536,
+               "SEED_BYTES out of supported range");
+_Static_assert(OUT_BYTES >= 1 && OUT_BYTES <= 65536,
+               "OUT_BYTES out of supported range");
+_Static_assert(
+    (OUT_BYTES >= SEED_BYTES) ||
+    (SEED_BYTES % OUT_BYTES == 0 &&
+     ((SEED_BYTES / OUT_BYTES) & ((SEED_BYTES / OUT_BYTES) - 1)) == 0),
+    "For contraction, SEED_BYTES must be a power-of-two multiple of OUT_BYTES");
 
-/* Read exactly len bytes, handling short reads and EINTR. */
+/*
+ * Returns:
+ *    1 on full read of `len` bytes
+ *    0 on clean EOF at a boundary (0 bytes read)
+ *   -1 on error or unexpected partial read before EOF
+ */
 static int read_full(int fd, void *buf, size_t len)
 {
     uint8_t *p = buf;
-    ssize_t nr = len;
+    size_t rem = len;
 
-    while (len) {
-        ssize_t n = read(fd, p, len);
-
+    while (rem > 0) {
+        ssize_t n = read(fd, p, rem);
         if (n > 0) {
             p += (size_t)n;
-            len -= (size_t)n;
-        } else if (n == 0) { //EOF
+            rem -= (size_t)n;
+        } else if (n == 0) {
+            if (rem == len)
+                return 0; /* clean EOF between records */
             errno = EPIPE;
-            return  1;
+            return -1;    /* truncated record */
         } else if (errno != EINTR) {
             return -1;
         }
     }
-
-    return nr-len;
+    return 1;
 }
 
-/* Write exactly len bytes, handling short writes and EINTR. */
 static int write_full(int fd, const void *buf, size_t len)
 {
     const uint8_t *p = buf;
+    size_t rem = len;
 
-    while (len) {
-        ssize_t n = write(fd, p, len);
-
+    while (rem > 0) {
+        ssize_t n = write(fd, p, rem);
         if (n > 0) {
             p += (size_t)n;
-            len -= (size_t)n;
+            rem -= (size_t)n;
         } else if (n == 0) {
             errno = EIO;
             return -1;
@@ -72,15 +83,14 @@ static int write_full(int fd, const void *buf, size_t len)
             return -1;
         }
     }
-
     return 0;
 }
 
 static inline uint32_t load32_le(const uint8_t *p)
 {
-    return (uint32_t)p[0]       |
-          ((uint32_t)p[1] <<  8)|
-          ((uint32_t)p[2] << 16)|
+    return (uint32_t)p[0]        |
+          ((uint32_t)p[1] <<  8) |
+          ((uint32_t)p[2] << 16) |
           ((uint32_t)p[3] << 24);
 }
 
@@ -97,7 +107,6 @@ static inline uint32_t rotl32(uint32_t x, unsigned n)
     return (x << n) | (x >> (32 - n));
 }
 
-/* ChaCha quarter-round. */
 #define QR(a, b, c, d) do { \
     x[a] += x[b];           \
     x[d] ^= x[a];           \
@@ -113,13 +122,6 @@ static inline uint32_t rotl32(uint32_t x, unsigned n)
     x[b] = rotl32(x[b], 7); \
 } while (0)
 
-/*
- * Original ChaCha20 block:
- *   256-bit key
- *    64-bit counter
- *    64-bit nonce (zero)
- *   512-bit output
- */
 static void chacha20_block(const uint8_t key[32],
                            uint64_t counter,
                            uint8_t out[64])
@@ -141,84 +143,77 @@ static void chacha20_block(const uint8_t key[32],
 
     initial[12] = (uint32_t)counter;
     initial[13] = (uint32_t)(counter >> 32);
-
-    /* Zero 64-bit nonce. */
     initial[14] = 0;
     initial[15] = 0;
 
     memcpy(x, initial, sizeof(x));
 
-    /* 20 rounds = 10 column/diagonal double rounds. */
     for (unsigned i = 0; i < 10; ++i) {
-        /* Column rounds. */
         QR(0, 4,  8, 12);
         QR(1, 5,  9, 13);
         QR(2, 6, 10, 14);
         QR(3, 7, 11, 15);
 
-        /* Diagonal rounds. */
         QR(0, 5, 10, 15);
         QR(1, 6, 11, 12);
         QR(2, 7,  8, 13);
         QR(3, 4,  9, 14);
     }
 
-    /* Feed-forward addition. */
     for (unsigned i = 0; i < 16; ++i)
         store32_le(out + 4 * i, x[i] + initial[i]);
 }
 
 #undef QR
 
+/* XOR-fold `in_len` bytes into `out_len` bytes (where in_len is a multiple of out_len). */
+static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_len)
+{
+    memcpy(out, in, out_len);
+    for (size_t off = out_len; off < in_len; off += out_len) {
+        for (size_t j = 0; j < out_len; ++j)
+            out[j] ^= in[off + j];
+    }
+}
+
 int main(void)
 {
-    size_t r;
-    uint8_t *p;
-    uint8_t key[32] = {0};
     uint8_t seed[SEED_BYTES];
-    uint8_t block[BLOCK_BYTES];
+    uint8_t out[OUT_BYTES];
 
-    static const uint32_t ratio = BLOCK_BYTES / SEED_BYTES;
-
-    while(1) {
-        /* Acquire the input seed. */
+    for (;;) {
         int ret = read_full(STDIN_FILENO, seed, SEED_BYTES);
-        if (ret == SEED_BYTES) {
-            ;
-        } else if (ret == 0) { // EOF
+        if (ret == 0)
             return EXIT_SUCCESS;
-        } else if (ret < 0) {
-            perror("read stdin");
-            return EXIT_FAILURE;
-        } else
-        if(ret < SEED_BYTES) {
+        if (ret < 0) {
             perror("read stdin");
             return EXIT_FAILURE;
         }
 
-        /*
-         * Encode the seed into a 256-bit ChaCha20 key.
-         * Remaining bytes are zero-padded.
-         */
-        memcpy(key, seed, sizeof(seed));
+        if (OUT_BYTES > SEED_BYTES) {
+            /* Expand: derive 32-byte key from seed and emit OUT_BYTES of ChaCha20 stream. */
+            uint8_t key[32] = {0};
+            uint8_t ks[BLOCK_BYTES];
+            size_t written = 0;
+            uint64_t counter = 0;
 
-        /* Generate one 64-byte ChaCha20 block. */
-        chacha20_block(key, 0, block);
-
-        p = block;
-        r = ratio;
-        for(int k = BLOCK_BYTES/2; r && k; k /= 2) {
-            for(int j = 0; j < k; j++)
-                p[j] ^= p[j+k];
-            r--;
+            memcpy(key, seed, SEED_BYTES < 32 ? SEED_BYTES : 32);
+            while (written < OUT_BYTES) {
+                size_t chunk = OUT_BYTES - written;
+                if (chunk > BLOCK_BYTES)
+                    chunk = BLOCK_BYTES;
+                chacha20_block(key, counter++, ks);
+                memcpy(out + written, ks, chunk);
+                written += chunk;
+            }
+        } else {
+            /* Compress / shrink by XOR-folding SEED_BYTES down to OUT_BYTES. */
+            xor_fold(out, OUT_BYTES, seed, SEED_BYTES);
         }
 
-        r = BLOCK_BYTES / (ratio ? ratio : 1);
-        if (write_full(STDOUT_FILENO, block, r) < 0) {
+        if (write_full(STDOUT_FILENO, out, OUT_BYTES) < 0) {
             perror("write stdout");
             return EXIT_FAILURE;
         }
     }
-    return EXIT_SUCCESS;
 }
-

@@ -21,49 +21,50 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifndef BUF_SIZE
+#define BUF_SIZE    4096
+#endif
 #ifndef SEED_BYTES
-#define SEED_BYTES 16
+#define SEED_BYTES    16
 #endif
+#define BLOCK_BYTES   64
 
-#ifndef OUT_BYTES
-#define OUT_BYTES  64
-#endif
-
-#define BLOCK_BYTES 64
 #define MAX_SIZE(a, b) (((a) > (b)) ? (a) : (b))
 
 _Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 65536,
                "SEED_BYTES out of supported range");
 _Static_assert((SEED_BYTES & (SEED_BYTES - 1)) == 0,
                "SEED_BYTES must be a power of two");
-_Static_assert(OUT_BYTES >= 1 && OUT_BYTES <= 65536,
-               "OUT_BYTES out of supported range");
+_Static_assert(BUF_SIZE >= 1 && BUF_SIZE <= 65536,
+               "BUF_SIZE out of supported range");
 _Static_assert(
-    (OUT_BYTES >= SEED_BYTES) ||
-    (SEED_BYTES % OUT_BYTES == 0 &&
-     ((SEED_BYTES / OUT_BYTES) & ((SEED_BYTES / OUT_BYTES) - 1)) == 0),
-    "For contraction, SEED_BYTES must be a power-of-two multiple of OUT_BYTES");
+    (BUF_SIZE >= SEED_BYTES) ||
+    (SEED_BYTES % BUF_SIZE == 0 &&
+     ((SEED_BYTES / BUF_SIZE) & ((SEED_BYTES / BUF_SIZE) - 1)) == 0),
+    "For contraction, SEED_BYTES must be a power-of-two multiple of BUF_SIZE");
 
-static int read_full(int fd, void *buf, size_t len)
+static ssize_t read_full(int fd, void *buf, size_t len)
 {
     uint8_t *p = buf;
     size_t rem = len;
 
     while (rem > 0) {
         ssize_t n = read(fd, p, rem);
+        if (n > BLOCK_BYTES)
+            return n;
         if (n > 0) {
             p += (size_t)n;
             rem -= (size_t)n;
         } else if (n == 0) {
-            if (rem == len)
-                return 0;
-            errno = EPIPE;
-            return -1;
+            if (rem != len)
+                errno = EPIPE;
+            return len-rem;
         } else if (errno != EINTR) {
             return -1;
         }
     }
-    return 1;
+
+    return len-rem;
 }
 
 static int write_full(int fd, const void *buf, size_t len)
@@ -204,37 +205,66 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
     }
 }
 
+#define xoring_initkey(_buf) do { \
+  for (size_t i = 0; i < MAX_SIZE(sizeof(_buf), 32); ++i) \
+      key[i & 31] ^= _buf[i & (sizeof(_buf) - 1)]; \
+} while(0)
+
 int main(void)
 {
+    size_t  count = 0;
     uint8_t key[32] = {0};
     uint8_t ks[BLOCK_BYTES];
     uint8_t seed[SEED_BYTES];
-    uint8_t out[OUT_BYTES];
+    uint8_t out[BUF_SIZE];
+    uint8_t buf[BUF_SIZE];
+    uint8_t * pbuf = NULL;
 
-    for (;;) {
-        int ret = read_full(STDIN_FILENO, seed, SEED_BYTES);
-        if (ret == 0) {
-            secure_wipe(key, sizeof(key));
-            secure_wipe(ks, sizeof(ks));
-            return EXIT_SUCCESS;
+    for (;;)
+    {
+        if(count <= 0) {
+            ssize_t ret = read_full(STDIN_FILENO, buf, BUF_SIZE);
+            if (ret == 0) {
+                perror("EOF> read stdin");
+                secure_wipe(key, sizeof(key));
+                secure_wipe(ks, sizeof(ks));
+                return EXIT_SUCCESS;
+            }
+            if (ret < 0) {
+                perror("ERR> read stdin");
+                secure_wipe(key, sizeof(key));
+                secure_wipe(ks, sizeof(ks));
+                return EXIT_FAILURE;
+            }
+            count = ret;
+            pbuf = buf;
         }
-        if (ret < 0) {
-            perror("read stdin");
-            secure_wipe(key, sizeof(key));
-            secure_wipe(ks, sizeof(ks));
-            return EXIT_FAILURE;
+        // RAF, TODO: for a few bytes a for() is faster
+        #if 0
+        if(SEED_BYTES >= 8) {
+            memcpy(seed, pbuf, SEED_BYTES);
+            pbuf += SEED_BYTES;
+        } else {
+            for(size_t i = 0; i < SEED_BYTES; i++)
+                seed[i] = *pbuf++;
         }
+        count -= SEED_BYTES;
+        #else
+        memcpy(seed, pbuf, SEED_BYTES);
+        count -= SEED_BYTES;
+        pbuf += SEED_BYTES;
+        #endif
 
-        if (OUT_BYTES > SEED_BYTES) {
-
+        if (BUF_SIZE > SEED_BYTES)
+        {
             size_t written = 0;
             uint64_t counter = 0;
 
             /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
-            for (size_t i = 0; i < MAX_SIZE(SEED_BYTES, 32); ++i)
-                key[i & 31] ^= seed[i & (SEED_BYTES - 1)];
+            xoring_initkey(seed);
 
             /* Initial key-whitening / fast key reset when seed is shorter than 256 bits. */
+            // RAF: no matter what, below 8 bytes as seed lenght over 32, it fails
             #if 0
             if (SEED_BYTES < 32) {
                 chacha20_block(key, counter++, ks);
@@ -251,36 +281,38 @@ int main(void)
                 }
             }
             #endif
-            // RAF: no matter what, below 8 bytes as seed lenght over 32, it fails
-
-            while (written < OUT_BYTES) {
-                size_t chunk = OUT_BYTES - written;
+            do {
+                size_t chunk = BUF_SIZE - written;
                 if (chunk > BLOCK_BYTES)
                     chunk = BLOCK_BYTES;
 
                 chacha20_block(key, counter++, ks);
-                memcpy(out + written, ks, chunk);
-                written += chunk;
+                // RAF, TODO: for a few bytes a for() is faster
                 #if 0
-                for (size_t i = 0; i < MAX_SIZE(sizeof(ks), 32); ++i)
-                    key[i & 31] ^= ks[i & (sizeof(ks) - 1)];
+                if(chunk >= 8) {
+                    memcpy(out + written, ks, chunk);
+                } else {
+                    uint8_t *p = out + written;
+                    for(size_t i = 0; i < chunk; i++)
+                        seed[i] = *p++;
+                }
+                #else
+                memcpy(out + written, ks, chunk);
                 #endif
-            }
+                written += chunk;
 
-            #if 1
-            /* RAF: this apparently, against PractRand, it works better than
-             * everything else tried before, and it is the only one that keeps
-             * running above 512MB with 4 bytes of seeding per cycle from umkaos
-             */
-            for (size_t i = 0; i < MAX_SIZE(sizeof(ks), 32); ++i)
-                key[i & 31] ^= ks[i & (sizeof(ks) - 1)];
-
-            #endif
+                /* RAF: this apparently, against PractRand, it works better than
+                 * everything else tried before, and it is the only one that keeps
+                 * running above 512MB with 4 bytes of seeding per cycle from umkaos
+                 */
+                if(BUF_SIZE > 64 || written >= BUF_SIZE)
+                    xoring_initkey(ks);
+            } while (written < BUF_SIZE);
         } else {
-            xor_fold(out, OUT_BYTES, seed, SEED_BYTES);
+            xor_fold(out, BUF_SIZE, seed, SEED_BYTES);
         }
 
-        if (write_full(STDOUT_FILENO, out, OUT_BYTES) < 0) {
+        if (write_full(STDOUT_FILENO, out, BUF_SIZE) < 0) {
             perror("write stdout");
             secure_wipe(key, sizeof(key));
             secure_wipe(ks, sizeof(ks));

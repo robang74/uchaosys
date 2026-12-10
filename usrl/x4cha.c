@@ -2,7 +2,8 @@
  * (c) 2026, Roberto A. Foglietta <roberto.foglietta@gmail.com>, GPLv2
  *
  * gcc -O3 -march=native -std=c11 -Wall -Wextra -Wpedantic x4cha.c -o x4cha
- *     -DSEED_BYTES=1...32 expansion ratio (1:32 ... 1:1, default 1:4)
+ *     -DSEED_BYTES=1..[16]..64 expansion ratio 1:64 ... 1:1, default 1:4
+ *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1             
  *
  * usage: dd if=/dev/urandom count=1 | x2cha  
  *
@@ -19,21 +20,22 @@
 
 /* Override at compilation: -DSEED_BYTES=16, 32, etc. */
 #ifndef SEED_BYTES
-#define SEED_BYTES 8
+#define SEED_BYTES  16
 #endif
-
-#define OUT_BYTES   32
 #define BLOCK_BYTES 64
 
-_Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 32,
-               "SEED_BYTES must be between 1 and 32");
+_Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 2048,
+               "SEED_BYTES must be between 1 and 1024");
 _Static_assert((SEED_BYTES & (SEED_BYTES - 1)) == 0,
                "SEED_BYTES must be a power of two");
+_Static_assert(BLOCK_BYTES > SEED_BYTES && BLOCK_BYTES % SEED_BYTES == 0,
+               "BLOCK_BYTES must be a N x SEED_BYTES");
 
 /* Read exactly len bytes, handling short reads and EINTR. */
 static int read_full(int fd, void *buf, size_t len)
 {
     uint8_t *p = buf;
+    ssize_t nr = len;
 
     while (len) {
         ssize_t n = read(fd, p, len);
@@ -41,15 +43,15 @@ static int read_full(int fd, void *buf, size_t len)
         if (n > 0) {
             p += (size_t)n;
             len -= (size_t)n;
-        } else if (n == 0) {
+        } else if (n == 0) { //EOF
             errno = EPIPE;
-            return -1;
+            return  1;
         } else if (errno != EINTR) {
             return -1;
         }
     }
 
-    return 0;
+    return nr-len;
 }
 
 /* Write exactly len bytes, handling short writes and EINTR. */
@@ -77,15 +79,15 @@ static int write_full(int fd, const void *buf, size_t len)
 static inline uint32_t load32_le(const uint8_t *p)
 {
     return (uint32_t)p[0]       |
-          ((uint32_t)p[1] << 8) |
+          ((uint32_t)p[1] <<  8)|
           ((uint32_t)p[2] << 16)|
           ((uint32_t)p[3] << 24);
 }
 
 static inline void store32_le(uint8_t *p, uint32_t x)
 {
-    p[0] = (uint8_t)x;
-    p[1] = (uint8_t)(x >> 8);
+    p[0] = (uint8_t)(x      );
+    p[1] = (uint8_t)(x >>  8);
     p[2] = (uint8_t)(x >> 16);
     p[3] = (uint8_t)(x >> 24);
 }
@@ -170,31 +172,53 @@ static void chacha20_block(const uint8_t key[32],
 
 int main(void)
 {
-    uint8_t seed[SEED_BYTES];
+    size_t r;
+    uint8_t *p;
     uint8_t key[32] = {0};
+    uint8_t seed[SEED_BYTES];
     uint8_t block[BLOCK_BYTES];
 
-    /* Acquire the input seed. */
-    if (read_full(STDIN_FILENO, seed, sizeof(seed)) < 0) {
-        perror("read stdin");
-        return EXIT_FAILURE;
+    static const uint32_t ratio = BLOCK_BYTES / SEED_BYTES;
+
+    while(1) {
+        /* Acquire the input seed. */
+        int ret = read_full(STDIN_FILENO, seed, SEED_BYTES);
+        if (ret == SEED_BYTES) {
+            ;
+        } else if (ret == 0) { // EOF
+            return EXIT_SUCCESS;
+        } else if (ret < 0) {
+            perror("read stdin");
+            return EXIT_FAILURE;
+        } else
+        if(ret < SEED_BYTES) {
+            perror("read stdin");
+            return EXIT_FAILURE;
+        }
+
+        /*
+         * Encode the seed into a 256-bit ChaCha20 key.
+         * Remaining bytes are zero-padded.
+         */
+        memcpy(key, seed, sizeof(seed));
+
+        /* Generate one 64-byte ChaCha20 block. */
+        chacha20_block(key, 0, block);
+
+        p = block;
+        r = ratio;
+        for(int k = BLOCK_BYTES/2; r && k; k /= 2) {
+            for(int j = 0; j < k; j++)
+                p[j] ^= p[j+k];
+            r--;
+        }
+
+        r = BLOCK_BYTES / (ratio ? ratio : 1);
+        if (write_full(STDOUT_FILENO, block, r) < 0) {
+            perror("write stdout");
+            return EXIT_FAILURE;
+        }
     }
-
-    /*
-     * Encode the seed into a 256-bit ChaCha20 key.
-     * Remaining bytes are zero-padded.
-     */
-    memcpy(key, seed, sizeof(seed));
-
-    /* Generate one 64-byte ChaCha20 block. */
-    chacha20_block(key, 0, block);
-
-    /* Return exactly 32 bytes (1:4 for an 8-byte seed). */
-    if (write_full(STDOUT_FILENO, block, OUT_BYTES) < 0) {
-        perror("write stdout");
-        return EXIT_FAILURE;
-    }
-
     return EXIT_SUCCESS;
 }
 

@@ -25,7 +25,7 @@
 #define BUF_SIZE    4096
 #endif
 #ifndef SEED_BYTES
-#define SEED_BYTES    16
+#define SEED_BYTES     4 // RAF: for 32-bit fast
 #endif
 #define BLOCK_BYTES   64
 
@@ -232,9 +232,9 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
   xoring_initkey_b8(_buf);        \
   else                            \
   if(sizeof(_buf) >= 4)           \
-  xoring_initkey_b8(_buf);        \
+  xoring_initkey_b4(_buf);        \
   else                            \
-  xoring_initkey_b8(_buf);        \
+  xoring_initkey_b1(_buf);        \
 } while(0)
 
 #define ALGN8 __attribute__((aligned(8)))
@@ -268,6 +268,7 @@ int main(void)
             count = ret;
             pbuf = buf;
         }
+
         // RAF, TODO: for a few bytes a for() is faster
         #if 0
         if(SEED_BYTES >= 8) {
@@ -284,7 +285,7 @@ int main(void)
         pbuf += SEED_BYTES;
         #endif
 
-        if (BUF_SIZE > SEED_BYTES)
+        if (1)
         {
             size_t written = 0;
             uint64_t counter = 0;
@@ -337,8 +338,6 @@ int main(void)
                 if(BUF_SIZE > 64 || written >= BUF_SIZE)
                     xoring_initkey(ks);
             } while (written < BUF_SIZE);
-        } else {
-            xor_fold(out, BUF_SIZE, seed, SEED_BYTES);
         }
 
         if (write_full(STDOUT_FILENO, out, BUF_SIZE) < 0) {

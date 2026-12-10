@@ -30,7 +30,7 @@
 
 _Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 65536,
                "SEED_BYTES out of supported range");
-_Static_assert(OUT_BYTES >= 1 && OUT_BYTES <= 65536,
+_Static_assert(OUT_BYTES >= 1  && OUT_BYTES <= 65536,
                "OUT_BYTES out of supported range");
 _Static_assert(
     (OUT_BYTES >= SEED_BYTES) ||
@@ -197,12 +197,17 @@ int main(void)
             size_t written = 0;
             uint64_t counter = 0;
 
-            memcpy(key, seed, SEED_BYTES < 32 ? SEED_BYTES : 32);
+            memcpy(key, seed, SEED_BYTES);
+            if(SEED_BYTES < 32) {
+                chacha20_block(key, counter++, ks);
+                memcpy(key, ks + 16, SEED_BYTES);
+            }
             while (written < OUT_BYTES) {
                 size_t chunk = OUT_BYTES - written;
                 if (chunk > BLOCK_BYTES)
                     chunk = BLOCK_BYTES;
                 chacha20_block(key, counter++, ks);
+                memcpy(key, ks + 16, SEED_BYTES);
                 memcpy(out + written, ks, chunk);
                 written += chunk;
             }

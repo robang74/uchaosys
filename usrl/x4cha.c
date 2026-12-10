@@ -4,11 +4,28 @@
  * The current version (#8) apparently can run with 1 byte as seed per cycle
  * when it is feeded by umkaos, working as a CSPRNG 8-bit to 512-bit output.
  *
- * gcc -O3 -march=native -std=c11 -Wall -Wextra -Wpedantic x4cha.c -o x4cha
- *     -DSEED_BYTES=1..[16]..64 expansion ratio 1:64 ... 1:1, default 1:4
- *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1      
+ * gcc -O3 -mavx2 -std=c11 -Wall -Wextra -Wpedantic x4cha.c -o x4cha
+ *     -DSEED_BYTES=1..[4]..64 expansion ratio 1:64 .... 1:1, default 1:4
+ *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1
  *
- * usage: dd if=/dev/urandom count=1 | x2cha  
+ * usage: dd if=/dev/urandom count=1 | x2cha
+ *
+ * umkaos 36 | x4cha | dd of=/dev/null bs=1M
+ * ^C 5794918400 bytes (5.8 GB, 5.4 GiB) copied, 12.372 s, 468 MB/s
+ *
+ * umkaos 36 | x4cha | x4cha | dd of=/dev/null bs=1M
+ * ^C 6490300416 bytes (6.5 GB, 6.0 GiB) copied, 13.042 s, 498 MB/s
+ *
+ * ( for i in $(seq 1 2); do umkaos 36 | x4cha & done ) | dd of=/dev/null bs=1M
+ * ^C 6918201344 bytes (6.9 GB, 6.4 GiB) copied,  7.506 s, 922 MB/s
+ *
+ * ( for i in $(seq 1 4); do umkaos 36 | x4cha & done ) | dd of=/dev/null bs=1M
+ * ^C 5338021888 bytes (5.3 GB, 5.0 GiB) copied,  3.234 s, 1.7 GB/s
+ *
+ * umkaos 36 | x4cha | RNG_test stdin64 -multithreaded
+ * RNG_test using PractRand version 0.96
+ * length= 256 gigabytes (2^38 bytes), time= 1932 seconds
+ * no anomalies in 332 test result(s)
  *
  */
 #define _POSIX_C_SOURCE 200809L
@@ -93,6 +110,7 @@ static void secure_wipe(void *v, size_t n)
     while (n--)
         *p++ = 0;
 }
+#define _secure_wipe(_b) secure_wipe(_b, sizeof(_b))
 
 static inline uint32_t load32_le(const uint8_t *p)
 {
@@ -201,6 +219,7 @@ static void chacha20_block(const uint8_t key[32],
 
 #undef QR
 
+/*
 static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_len)
 {
     memcpy(out, in, out_len);
@@ -209,6 +228,12 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
             out[j] ^= in[off + j];
     }
 }
+*/
+
+#if 1 //RAF
+#define _rotl32(_w, _n) (_w)
+#define _rotl64(_w, _n) (_w)
+#endif
 
 #define xoring_initkey_b1(_buf) do { \
   for (size_t i = 0; i < MAX_SIZE(sizeof(_buf), 32); i++) \
@@ -218,13 +243,13 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
 #define xoring_initkey_b4(_buf) do { \
   for (size_t i = 0; i+3 < MAX_SIZE(sizeof(_buf) >> 2, 32/4); i+=4) \
       *(uint32_t *)&key[i & 31] \
-          ^= rotl32(*(uint32_t *)&_buf[i & (sizeof(_buf) - 1)], 5); \
+          ^= _rotl32(*(uint32_t *)&_buf[i & (sizeof(_buf) - 1)], 5); \
 } while(0)
 
 #define xoring_initkey_b8(_buf) do { \
   for (size_t i = 0; i+7 < MAX_SIZE(sizeof(_buf) >> 3, 32/8); i+=8) \
       *(uint64_t *)&key[i & 31] \
-          ^= rotl64(*(uint64_t *)&_buf[i & (sizeof(_buf) - 1)], 17); \
+          ^= _rotl64(*(uint64_t *)&_buf[i & (sizeof(_buf) - 1)], 17); \
 } while(0)
 
 #define xoring_initkey(_buf) do { \
@@ -347,4 +372,12 @@ int main(void)
             return EXIT_FAILURE;
         }
     }
+
+    _secure_wipe(ks);
+    _secure_wipe(key);
+    _secure_wipe(seed);
+    _secure_wipe(out);
+    _secure_wipe(buf);
+
+   return 0;
 }

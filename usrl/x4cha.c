@@ -126,6 +126,11 @@ static inline uint32_t rotl32(uint32_t x, unsigned n)
     return (x << n) | (x >> (32 - n));
 }
 
+static inline uint64_t rotl64(uint64_t x, unsigned n)
+{
+    return (x << n) | (x >> (64 - n));
+}
+
 /* MurmurHash3 64-bit finalizer (fmix64) */
 static inline uint64_t murmur3_fmix64(uint64_t k)
 {
@@ -205,19 +210,43 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
     }
 }
 
-#define xoring_initkey(_buf) do { \
-  for (size_t i = 0; i < MAX_SIZE(sizeof(_buf), 32); ++i) \
+#define xoring_initkey_b1(_buf) do { \
+  for (size_t i = 0; i < MAX_SIZE(sizeof(_buf), 32); i++) \
       key[i & 31] ^= _buf[i & (sizeof(_buf) - 1)]; \
 } while(0)
+
+#define xoring_initkey_b4(_buf) do { \
+  for (size_t i = 0; i+3 < MAX_SIZE(sizeof(_buf) >> 2, 32/4); i+=4) \
+      *(uint32_t *)&key[i & 31] \
+          ^= rotl32(*(uint32_t *)&_buf[i & (sizeof(_buf) - 1)], 5); \
+} while(0)
+
+#define xoring_initkey_b8(_buf) do { \
+  for (size_t i = 0; i+7 < MAX_SIZE(sizeof(_buf) >> 3, 32/8); i+=8) \
+      *(uint64_t *)&key[i & 31] \
+          ^= rotl64(*(uint64_t *)&_buf[i & (sizeof(_buf) - 1)], 17); \
+} while(0)
+
+#define xoring_initkey(_buf) do { \
+  if(sizeof(_buf) >= 8)           \
+  xoring_initkey_b8(_buf);        \
+  else                            \
+  if(sizeof(_buf) >= 4)           \
+  xoring_initkey_b8(_buf);        \
+  else                            \
+  xoring_initkey_b8(_buf);        \
+} while(0)
+
+#define ALGN8 __attribute__((aligned(8)))
 
 int main(void)
 {
     size_t  count = 0;
-    uint8_t key[32] = {0};
-    uint8_t ks[BLOCK_BYTES];
-    uint8_t seed[SEED_BYTES];
-    uint8_t out[BUF_SIZE];
-    uint8_t buf[BUF_SIZE];
+    uint8_t ALGN8 key[32] = {0};
+    uint8_t ALGN8 ks[BLOCK_BYTES];
+    uint8_t ALGN8 seed[SEED_BYTES];
+    uint8_t ALGN8 out[BUF_SIZE];
+    uint8_t ALGN8 buf[BUF_SIZE];
     uint8_t * pbuf = NULL;
 
     for (;;)

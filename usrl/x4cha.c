@@ -3,7 +3,8 @@
  *
  * gcc -O3 -march=native -std=c11 -Wall -Wextra -Wpedantic x4cha.c -o x4cha
  *     -DSEED_BYTES=1..[16]..64 expansion ratio 1:64 ... 1:1, default 1:4
- *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1             
+ *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1      
+ * min -DSEED_BYTES=8 before umkaos fails against PractRand stdin64
  *
  * usage: dd if=/dev/urandom count=1 | x2cha  
  *

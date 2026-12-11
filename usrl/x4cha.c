@@ -8,7 +8,7 @@
  *     -DSEED_BYTES=1..[4]..64 expansion ratio 1:64 .... 1:1, default 1:4
  *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1
  *
- * usage: dd if=/dev/urandom count=1 | x2cha
+ * usage: dd if=/dev/urandom blen=1 | x2cha
  *
  * umkaos 36 | x4cha | dd of=/dev/null bs=1M
  * ^C 5794918400 bytes (5.8 GB, 5.4 GiB) copied, 12.372 s, 468 MB/s
@@ -49,14 +49,16 @@
 #ifndef BUF_SIZE
 #define BUF_SIZE    4096
 #endif
+
 #define SEED_BYTES     8 // RAF: fixed
-#define BLOCK_BYTES   64
+#define   KEY_BYTES   32 // RAF: fixed
+#define BLOCK_BYTES   64 // RAF: fixed
 
 #define ALGN4 __attribute__((aligned(4)))
 
 #define MAX_SIZE(a, b) (((a) > (b)) ? (a) : (b))
 
-_Static_assert(SEED_BYTES >= 1 && SEED_BYTES <= 65536,
+_Static_assert(SEED_BYTES >= 4 && SEED_BYTES <= 32,
                "SEED_BYTES out of supported range");
 _Static_assert((SEED_BYTES & (SEED_BYTES - 1)) == 0,
                "SEED_BYTES must be a power of two");
@@ -277,7 +279,8 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
 
 int main(void)
 {
-    size_t  count = 0;
+    int status = 0;
+    size_t  blen = 0;
     uint8_t ALGN4 key[32] = {0};
     uint8_t ALGN4 ks[BLOCK_BYTES];
     uint8_t ALGN4 seed[SEED_BYTES];
@@ -287,21 +290,18 @@ int main(void)
 
     for (;;)
     {
-        if(count <= 0) {
+        if(blen <= 0) {
             ssize_t ret = read_full(STDIN_FILENO, buf, BUF_SIZE);
             if (ret == 0) {
                 perror("EOF> read stdin");
-                secure_wipe(key, sizeof(key));
-                secure_wipe(ks, sizeof(ks));
-                return EXIT_SUCCESS;
+                goto ending;
             }
             if (ret < 0) {
                 perror("ERR> read stdin");
-                secure_wipe(key, sizeof(key));
-                secure_wipe(ks, sizeof(ks));
-                return EXIT_FAILURE;
+                status = EXIT_FAILURE;
+                goto ending;
             }
-            count = ret;
+            blen = ret;
             pbuf = buf;
         }
 
@@ -314,17 +314,17 @@ int main(void)
             for(size_t i = 0; i < SEED_BYTES; i++)
                 seed[i] = *pbuf++;
         }
-        count -= SEED_BYTES;
+        blen -= SEED_BYTES;
         #else
         memcpy(seed, pbuf, SEED_BYTES);
-        count -= SEED_BYTES;
+        blen -= SEED_BYTES;
         pbuf += SEED_BYTES;
         #endif
 
         if (1)
         {
             size_t written = 0;
-            uint64_t counter = 0;
+            uint64_t blener = 0;
 
             /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
             xoring_initkey(seed);
@@ -333,7 +333,7 @@ int main(void)
             // RAF: no matter what, below 8 bytes as seed lenght over 32, it fails
             #if 0
             if (SEED_BYTES < 32) {
-                chacha20_block(key, ks, counter++ /* , _unused noob */);
+                chacha20_block(key, ks, blener++ /* , _unused noob */);
                 memcpy(key, ks + 32, 32);
             }
             #endif
@@ -352,7 +352,7 @@ int main(void)
                 if (chunk > BLOCK_BYTES)
                     chunk = BLOCK_BYTES;
 
-                chacha20_block(key, ks, counter++ , 0ULL);
+                chacha20_block(key, ks, blener++ , 0ULL);
                 memcpy(out + written, ks, chunk);
                 written += chunk;
 
@@ -366,18 +366,20 @@ int main(void)
         }
 
         if (write_full(STDOUT_FILENO, out, BUF_SIZE) < 0) {
-            perror("write stdout");
-            secure_wipe(key, sizeof(key));
-            secure_wipe(ks, sizeof(ks));
-            return EXIT_FAILURE;
+            perror("ERR> write stdout");
+            status = EXIT_FAILURE;
+            goto ending;
         }
     }
 
+ending:
+// RAF: internal state zerooing
     _secure_wipe(ks);
     _secure_wipe(key);
     _secure_wipe(seed);
+    _secure_wipe(&blen);
     _secure_wipe(out);
     _secure_wipe(buf);
 
-   return 0;
+   return status;
 }

@@ -200,10 +200,10 @@ static inline uint64_t rotl64(register uint64_t x, register unsigned n)
 static inline void chacha20_block(const uint8_t key[32], uint8_t out[64], 
     uint64_t counter /* , uint64_t _unused noob */ )
 {
-    static const uint32_t sigma[4] = {
+    static const uint32_t ALGN4 sigma[4] = {
         0x61707865, 0x3320646e,
         0x79622d32, 0x6b206574
-    } ALGN4;
+    };
 
     uint32_t ALGN4 v[16];
     uint32_t ALGN4 x[16];
@@ -276,7 +276,7 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
 
 int main(void)
 {
-    size_t  count = 0;
+    ssize_t  blen = 0;
     uint8_t ALGN4 key[32] = {0};
     uint8_t ALGN4 ks[BLOCK_BYTES];
     uint8_t ALGN4 seed[SEED_BYTES];
@@ -286,8 +286,10 @@ int main(void)
 
     for (;;)
     {
-        if(count <= 0) {
-            ssize_t ret = read_full(STDIN_FILENO, buf, BUF_SIZE);
+        if(blen < SEED_BYTES) {
+            ssize_t ret;
+            memcpy(buf, pbuf, blen);
+            ret = read_full(STDIN_FILENO, &buf[blen], BUF_SIZE-blen);
             if (ret == 0) {
                 perror("EOF> read stdin");
                 secure_wipe(key, sizeof(key));
@@ -300,7 +302,7 @@ int main(void)
                 secure_wipe(ks, sizeof(ks));
                 return EXIT_FAILURE;
             }
-            count = ret;
+            blen = +ret;
             pbuf = buf;
         }
 
@@ -313,10 +315,10 @@ int main(void)
             for(size_t i = 0; i < SEED_BYTES; i++)
                 seed[i] = *pbuf++;
         }
-        count -= SEED_BYTES;
+        blen -= SEED_BYTES;
         #else
         memcpy(seed, pbuf, SEED_BYTES);
-        count -= SEED_BYTES;
+        blen -= SEED_BYTES;
         pbuf += SEED_BYTES;
         #endif
 

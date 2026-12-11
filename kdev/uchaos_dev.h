@@ -623,15 +623,21 @@ static inline ssize_t _unprotected_interuptible_kbuf_fill(size_t len) {
  * setup O(1) negligible compared with the elaboration time O(size/N).
  */
 static inline int __init4_djb2tum(archul_t *ebuf, int nents) {
-    archul_t seed = HASHSEED ^ get_time_ns();
-#if USE_TSMEM_SEED
-    kbuf = kts_mempages_zalloc();
-    seed = (!kbuf)  ? knuthmx(seed) : kbufptr_mseed(get_time_ns());
+#if USE_EXTRN_SEED
+    archul_t *pseed = __init4_djb2tum_extern_pseed;
+    #define _djb2_seed *pseed
 #else
+    archul_t _djb2_seed = HASHSEED ^ get_time_ns();
+    #if USE_TSMEM_SEED
+    kbuf = kts_mempages_zalloc();
+    _djb2_seed = (!kbuf)  ? knuthmx(_djb2_seed) : kbufptr_mseed(get_time_ns());
+    #else
     kbuf = NULL;
-    seed =            knuthmx(seed) ;
+    _djb2_seed =            knuthmx(_djb2_seed) ;
+    #endif
 #endif
-    seed = djb2tum(seed,  loop_mult * init_runs); // RAF: !overflow, 7*63 max
+    // RAF: !overflow, 7*63 max
+    _djb2_seed = djb2tum(_djb2_seed,  loop_mult * init_runs);
     if(!kbuf) {
       // static *ptr allocation at init means: go or not-go, there is not try
       kbufptr = kzalloc(KBUFSIZE, GFP_KERNEL);
@@ -639,13 +645,13 @@ static inline int __init4_djb2tum(archul_t *ebuf, int nents) {
     }
     if(!ebuf || nents < 4) return 0 ;
 
-    ebuf[0] = seed;
+    ebuf[0] = _djb2_seed;
     // by default settings, the previous call with init_runs brings in variance
-    seed    = murmux3(get_time_ns(),  seed);
-    ebuf[1] = djb2tum(seed,      loop_mult);
+    _djb2_seed = murmux3(get_time_ns(), _djb2_seed);
+    ebuf[1] = djb2tum(_djb2_seed,  loop_mult);
     // by default settings, further calls with loop_mult have a smaller variance
-    ebuf[2] = djb2tum(0,         loop_mult);
-    ebuf[3] = djb2tum(0,         loop_mult);
+    ebuf[2] = djb2tum(0,           loop_mult);
+    ebuf[3] = djb2tum(0,           loop_mult);
     return 4;
 }
 

@@ -281,15 +281,18 @@ int main(void)
 {
     int status = 0;
     size_t  blen = 0;
-    uint8_t ALGN4 key[32] = {0};
-    uint8_t ALGN4 ks[BLOCK_BYTES];
-    uint8_t ALGN4 seed[SEED_BYTES];
+    uint8_t ALGN4 key[KEY_BYTES]   = {0};
+    uint8_t ALGN4 ks[BLOCK_BYTES]  = {0};
+    uint8_t ALGN4 seed[SEED_BYTES] = {0};
     uint8_t ALGN4 out[BUF_SIZE];
     uint8_t ALGN4 buf[BUF_SIZE];
     uint8_t * pbuf = NULL;
 
     for (;;)
     {
+        size_t written = 0;
+        uint64_t counter = 0;
+
         if(blen <= 0) {
             ssize_t ret = read_full(STDIN_FILENO, buf, BUF_SIZE);
             if (ret == 0) {
@@ -305,26 +308,19 @@ int main(void)
             pbuf = buf;
         }
 
-        // RAF, TODO: for a few bytes a for() is faster
         #if 0
-        if(SEED_BYTES >= 8) {
-            memcpy(seed, pbuf, SEED_BYTES);
-            pbuf += SEED_BYTES;
-        } else {
-            for(size_t i = 0; i < SEED_BYTES; i++)
-                seed[i] = *pbuf++;
-        }
-        blen -= SEED_BYTES;
-        #else
         memcpy(seed, pbuf, SEED_BYTES);
+        #else
+        #define step (KEY_BYTES/sizeof(uint32_t))
+        for (int i = 0; i < KEY_BYTES; i += step)
+            v32p(key, i) ^= v32p(pbuf, i);
+        #endif
         blen -= SEED_BYTES;
         pbuf += SEED_BYTES;
-        #endif
 
         if (1)
         {
-            size_t written = 0;
-            uint64_t blener = 0;
+
 
             /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
             xoring_initkey(seed);
@@ -333,7 +329,7 @@ int main(void)
             // RAF: no matter what, below 8 bytes as seed lenght over 32, it fails
             #if 0
             if (SEED_BYTES < 32) {
-                chacha20_block(key, ks, blener++ /* , _unused noob */);
+                chacha20_block(key, ks, counter++ /* , _unused noob */);
                 memcpy(key, ks + 32, 32);
             }
             #endif
@@ -352,7 +348,7 @@ int main(void)
                 if (chunk > BLOCK_BYTES)
                     chunk = BLOCK_BYTES;
 
-                chacha20_block(key, ks, blener++ , 0ULL);
+                chacha20_block(key, ks, counter++ , 0ULL);
                 memcpy(out + written, ks, chunk);
                 written += chunk;
 

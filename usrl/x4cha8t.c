@@ -2,38 +2,19 @@
  * (c) 2026, Roberto A. Foglietta <roberto.foglietta@gmail.com>, GPLv2
  *
  * The current version (#8) apparently can run with 1 byte as seed per cycle
- * when it is feeded by umkaos, working as a CSPRNG 8-bit to 512-bit output.
+ * when it is feeded by umkaos, working as a CSPRNG 64-bit to 512-bit output.
  *
- * gcc -O3 -mavx2 -std=c11 -Wall -Wextra -Wpedantic x4cha.c -o x4cha
- *     -DSEED_BYTES=1..[4]..64 expansion ratio 1:64 .... 1:1, default 1:4
- *     -DSEED_BYTES=128..4096 compression ratio 2:1 ... 64:1
+ * gcc -O3 -g0 -s -mavx2 -std=c11 -Wall -Wextra -Wpedantic x4cha8t.c -o x4cha8t
  *
- * usage: dd if=/dev/urandom blen=1 | x2cha
+ * usage: dd if=/dev/urandom count=1 | x2cha
  *
- * umkaos 36 | x4cha | dd of=/dev/null bs=1M
- * ^C 5794918400 bytes (5.8 GB, 5.4 GiB) copied, 12.372 s, 468 MB/s
+ * uckaos 32 | x4cha8t | dd of=/dev/null bs=1M
+ * //> Executing uChaoSys::uckaos v0.7.1
+ *  Init mts 4096B access x7 times: 310 < 3271.0 > 15074 nS
+ * ^C 2063716352 bytes (2.1 GB, 1.9 GiB) copied, 4.51522 s, 457 MB/s
  *
- * umkaos 36 | x4cha | x4cha | dd of=/dev/null bs=1M
- * ^C 6490300416 bytes (6.5 GB, 6.0 GiB) copied, 13.042 s, 498 MB/s
- *
- * ( for i in $(seq 1 2); do umkaos 36 | x4cha & done ) | dd of=/dev/null bs=1M
- * ^C 6918201344 bytes (6.9 GB, 6.4 GiB) copied,  7.506 s, 922 MB/s
- *
- * ( for i in $(seq 1 4); do umkaos 36 | x4cha & done ) | dd of=/dev/null bs=1M
- * ^C 5338021888 bytes (5.3 GB, 5.0 GiB) copied,  3.234 s, 1.7 GB/s
- *
- * umkaos 36 | x4cha | RNG_test stdin64 -multithreaded
- * RNG_test using PractRand version 0.96
- * length= 256 gigabytes (2^38 bytes), time= 1932 seconds
- *  no anomalies in 332 test result(s)
- *
- * uckaos 36 | ./x4cha | dd of=/dev/null bs=1M
- * ^C 3103264768 bytes (3.1 GB, 2.9 GiB) copied,  6.458 s, 481 MB/s
- *
- * uckaos 36 | x4cha | RNG_test stdin64 -multithreaded
- * RNG_test using PractRand version 0.96
- * length= 256 gigabytes (2^38 bytes), time= 1829 seconds
- *  no anomalies in 332 test result(s)
+ * ( for i in $(seq 1 4); do /uckaos 32 | x4cha8t & done ) | dd of=/dev/null bs=1M
+ * ^C 8276656128 bytes (8.3 GB, 7.7 GiB) copied, 5.26641 s, 1.6 GB/s
  *
  */
 #define _POSIX_C_SOURCE 200809L
@@ -50,7 +31,7 @@
 #define BUF_SIZE    4096
 #endif
 
-#define SEED_BYTES     8 // RAF: fixed
+#define  SEED_BYTES    8 // RAF: fixed
 #define   KEY_BYTES   32 // RAF: fixed
 #define BLOCK_BYTES   64 // RAF: fixed
 
@@ -280,13 +261,13 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
 int main(void)
 {
     int status = 0;
-    size_t  blen = 0;
+    size_t blen = 0;
     uint8_t ALGN4 key[KEY_BYTES]   = {0};
     uint8_t ALGN4 ks[BLOCK_BYTES]  = {0};
     uint8_t ALGN4 seed[SEED_BYTES] = {0};
     uint8_t ALGN4 out[BUF_SIZE];
     uint8_t ALGN4 buf[BUF_SIZE];
-    uint8_t * pbuf = NULL;
+    uint8_t *pbuf = NULL;
 
     for (;;)
     {
@@ -307,59 +288,35 @@ int main(void)
             blen = ret;
             pbuf = buf;
         }
-
-        #if 0
+#if 0
         memcpy(seed, pbuf, SEED_BYTES);
-        #else
+#else
         #define step (KEY_BYTES/sizeof(uint32_t))
         for (int i = 0; i < KEY_BYTES; i += step)
             v32p(key, i) ^= v32p(pbuf, i);
-        #endif
+#endif
         blen -= SEED_BYTES;
         pbuf += SEED_BYTES;
 
-        if (1)
-        {
+        /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
+        xoring_initkey(seed);
 
+        do {
+            size_t chunk = BUF_SIZE - written;
+            if (chunk > BLOCK_BYTES)
+                chunk = BLOCK_BYTES;
 
-            /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
-            xoring_initkey(seed);
+            chacha20_block(key, ks, counter++ , 0ULL);
+            memcpy(out + written, ks, chunk);
+            written += chunk;
 
-            /* Initial key-whitening / fast key reset when seed is shorter than 256 bits. */
-            // RAF: no matter what, below 8 bytes as seed lenght over 32, it fails
-            #if 0
-            if (SEED_BYTES < 32) {
-                chacha20_block(key, ks, counter++ /* , _unused noob */);
-                memcpy(key, ks + 32, 32);
-            }
-            #endif
-            #if 0
-            if (SEED_BYTES < 32) {
-                for (size_t off = 0; off < 32; off += 4) {
-                    uint64_t w = load64_le(key + (off & 24));
-                    w ^= (uint64_t)off * 0x9e3779b97f4a7c15ULL + (uint64_t)SEED_BYTES;
-                    w = murmur3_fmix64(w);
-                    store64_le(key + (off & 24), w);
-                }
-            }
-            #endif
-            do {
-                size_t chunk = BUF_SIZE - written;
-                if (chunk > BLOCK_BYTES)
-                    chunk = BLOCK_BYTES;
-
-                chacha20_block(key, ks, counter++ , 0ULL);
-                memcpy(out + written, ks, chunk);
-                written += chunk;
-
-                /* RAF: this apparently, against PractRand, it works better than
-                 * everything else tried before, and it is the only one that keeps
-                 * running above 512MB with 4 bytes of seeding per cycle from umkaos
-                 */
-                if(BUF_SIZE > 64 || written >= BUF_SIZE)
-                    xoring_initkey(ks);
-            } while (written < BUF_SIZE);
-        }
+            /* RAF: this apparently, against PractRand, it works better than
+             * everything else tried before, and it is the only one that keeps
+             * running above 512MB with 4 bytes of seeding per cycle from umkaos
+             */
+            if(BUF_SIZE > 64 || written >= BUF_SIZE)
+                xoring_initkey(ks);
+        } while (written < BUF_SIZE);
 
         if (write_full(STDOUT_FILENO, out, BUF_SIZE) < 0) {
             perror("ERR> write stdout");

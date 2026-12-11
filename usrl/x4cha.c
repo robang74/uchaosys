@@ -25,7 +25,15 @@
  * umkaos 36 | x4cha | RNG_test stdin64 -multithreaded
  * RNG_test using PractRand version 0.96
  * length= 256 gigabytes (2^38 bytes), time= 1932 seconds
- * no anomalies in 332 test result(s)
+ *  no anomalies in 332 test result(s)
+ *
+ * uckaos 36 | ./x4cha | dd of=/dev/null bs=1M
+ * ^C 3103264768 bytes (3.1 GB, 2.9 GiB) copied,  6.458 s, 481 MB/s
+ *
+ * uckaos 36 | x4cha | RNG_test stdin64 -multithreaded
+ * RNG_test using PractRand version 0.96
+ * length= 256 gigabytes (2^38 bytes), time= 1829 seconds
+ *  no anomalies in 332 test result(s)
  *
  */
 #define _POSIX_C_SOURCE 200809L
@@ -45,6 +53,8 @@
 #define SEED_BYTES     4 // RAF: for 32-bit fast
 #endif
 #define BLOCK_BYTES   64
+
+#define ALGN4 __attribute__((aligned(4)))
 
 #define MAX_SIZE(a, b) (((a) > (b)) ? (a) : (b))
 
@@ -107,10 +117,32 @@ static int write_full(int fd, const void *buf, size_t len)
 static void secure_wipe(void *v, size_t n)
 {
     volatile uint8_t *p = (volatile uint8_t *)v;
-    while (n--)
-        *p++ = 0;
+    while (n--) *p++ = 0;
 }
 #define _secure_wipe(_b) secure_wipe(_b, sizeof(_b))
+
+/* MurmurHash3 64-bit finalizer (fmix64) */
+static inline uint64_t murmur3_fmix64(uint64_t k)
+{
+    k ^= k >> 33;
+    k *= 0xff51afd7ed558ccdULL;
+    k ^= k >> 33;
+    k *= 0xc4ceb9fe1a85ec53ULL;
+    k ^= k >> 33;
+    return k;
+}
+
+static inline void xor_fold(uint8_t *out, size_t out_len,
+    const uint8_t *in, size_t in_len)
+{
+    memcpy(out, in, out_len);
+    for (size_t off = out_len; off < in_len; off += out_len) {
+        for (size_t j = 0; j < out_len; ++j)
+            out[j] ^= in[off + j];
+    }
+}
+
+/* ChaCha20 *******************************************************************/
 
 static inline uint32_t load32_le(const uint8_t *p)
 {
@@ -122,42 +154,32 @@ static inline uint32_t load32_le(const uint8_t *p)
 
 static inline void store32_le(uint8_t *p, uint32_t x)
 {
-    p[0] = (uint8_t)(x      );
-    p[1] = (uint8_t)(x >>  8);
-    p[2] = (uint8_t)(x >> 16);
-    p[3] = (uint8_t)(x >> 24);
+        p[0] = (uint8_t)(x      );
+        p[1] = (uint8_t)(x >>  8);
+        p[2] = (uint8_t)(x >> 16);
+        p[3] = (uint8_t)(x >> 24);
 }
 
 static inline uint64_t load64_le(const uint8_t *p)
 {
-    return ((uint64_t)load32_le(p + 4) << 32) | (uint64_t)load32_le(p);
+    return ((uint64_t)load32_le(p + 4) << 32)
+           |(uint64_t)load32_le(p);
 }
 
 static inline void store64_le(uint8_t *p, uint64_t x)
 {
-    store32_le(p,     (uint32_t)x);
-    store32_le(p + 4, (uint32_t)(x >> 32));
+        store32_le(p,     (uint32_t)x);
+        store32_le(p + 4, (uint32_t)(x >> 32));
 }
 
-static inline uint32_t rotl32(uint32_t x, unsigned n)
+static inline uint32_t rotl32(register uint32_t x, register unsigned n)
 {
     return (x << n) | (x >> (32 - n));
 }
 
-static inline uint64_t rotl64(uint64_t x, unsigned n)
+static inline uint64_t rotl64(register uint64_t x, register unsigned n)
 {
     return (x << n) | (x >> (64 - n));
-}
-
-/* MurmurHash3 64-bit finalizer (fmix64) */
-static inline uint64_t murmur3_fmix64(uint64_t k)
-{
-    k ^= k >> 33;
-    k *= 0xff51afd7ed558ccdULL;
-    k ^= k >> 33;
-    k *= 0xc4ceb9fe1a85ec53ULL;
-    k ^= k >> 33;
-    return k;
 }
 
 #define QR(a, b, c, d) do { \
@@ -175,31 +197,31 @@ static inline uint64_t murmur3_fmix64(uint64_t k)
     x[b] = rotl32(x[b], 7); \
 } while (0)
 
-static void chacha20_block(const uint8_t key[32],
-                           uint64_t counter,
-                           uint8_t out[64])
+static inline void chacha20_block(const uint8_t key[32], uint8_t out[64], 
+    uint64_t counter /* , uint64_t _unused noob */ )
 {
     static const uint32_t sigma[4] = {
         0x61707865, 0x3320646e,
         0x79622d32, 0x6b206574
-    };
+    } ALGN4;
 
-    uint32_t initial[16], x[16];
+    uint32_t ALGN4 v[16];
+    uint32_t ALGN4 x[16];
 
-    initial[0] = sigma[0];
-    initial[1] = sigma[1];
-    initial[2] = sigma[2];
-    initial[3] = sigma[3];
+    v[ 0] = sigma[0];
+    v[ 1] = sigma[1];
+    v[ 2] = sigma[2];
+    v[ 3] = sigma[3];
 
     for (unsigned i = 0; i < 8; ++i)
-        initial[4 + i] = load32_le(key + 4 * i);
+        v[4 + i] = load32_le(key + 4 * i);
 
-    initial[12] = (uint32_t)counter;
-    initial[13] = (uint32_t)(counter >> 32);
-    initial[14] = 0;
-    initial[15] = 0;
+    v[12] = (uint32_t)(counter      ); 
+    v[13] = (uint32_t)(counter >> 32);
+    v[14] = 0;      /* _unused noob */
+    v[15] = 0;      /* _unused noob */
 
-    memcpy(x, initial, sizeof(x));
+    memcpy(x, v, sizeof(x));
 
     for (unsigned i = 0; i < 10; ++i) {
         QR(0, 4,  8, 12);
@@ -214,21 +236,11 @@ static void chacha20_block(const uint8_t key[32],
     }
 
     for (unsigned i = 0; i < 16; ++i)
-        store32_le(out + 4 * i, x[i] + initial[i]);
+        store32_le(out + 4 * i, x[i] + v[i]);
 }
 
 #undef QR
-
-/*
-static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_len)
-{
-    memcpy(out, in, out_len);
-    for (size_t off = out_len; off < in_len; off += out_len) {
-        for (size_t j = 0; j < out_len; ++j)
-            out[j] ^= in[off + j];
-    }
-}
-*/
+/* ************************************************************************** */
 
 #if 1 //RAF
 #define _rotl32(_w, _n) (_w)
@@ -236,20 +248,20 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
 #endif
 
 #define xoring_initkey_b1(_buf) do { \
-  for (size_t i = 0; i < MAX_SIZE(sizeof(_buf), 32); i++) \
-      key[i & 31] ^= _buf[i & (sizeof(_buf) - 1)]; \
+  for (register size_t i = 0; i < MAX_SIZE(sizeof(_buf), 32); i++) \
+      key[i & 31] ^= ~(uint8_t)_buf[i & (sizeof(_buf) - 1)]; \
 } while(0)
 
 #define xoring_initkey_b4(_buf) do { \
-  for (size_t i = 0; i+3 < MAX_SIZE(sizeof(_buf) >> 2, 32/4); i+=4) \
+  for (register size_t i = 0; i+3 < MAX_SIZE(sizeof(_buf) >> 2, 32/4); i+=4) \
       *(uint32_t *)&key[i & 31] \
-          ^= _rotl32(*(uint32_t *)&_buf[i & (sizeof(_buf) - 1)], 5); \
+          ^= ~_rotl32(*(uint32_t *)&_buf[i & (sizeof(_buf) - 1)], 5); \
 } while(0)
 
 #define xoring_initkey_b8(_buf) do { \
-  for (size_t i = 0; i+7 < MAX_SIZE(sizeof(_buf) >> 3, 32/8); i+=8) \
+  for (register size_t i = 0; i+7 < MAX_SIZE(sizeof(_buf) >> 3, 32/8); i+=8) \
       *(uint64_t *)&key[i & 31] \
-          ^= _rotl64(*(uint64_t *)&_buf[i & (sizeof(_buf) - 1)], 17); \
+          ^= ~_rotl64(*(uint64_t *)&_buf[i & (sizeof(_buf) - 1)], 17); \
 } while(0)
 
 #define xoring_initkey(_buf) do { \
@@ -262,16 +274,14 @@ static void xor_fold(uint8_t *out, size_t out_len, const uint8_t *in, size_t in_
   xoring_initkey_b1(_buf);        \
 } while(0)
 
-#define ALGN8 __attribute__((aligned(8)))
-
 int main(void)
 {
     size_t  count = 0;
-    uint8_t ALGN8 key[32] = {0};
-    uint8_t ALGN8 ks[BLOCK_BYTES];
-    uint8_t ALGN8 seed[SEED_BYTES];
-    uint8_t ALGN8 out[BUF_SIZE];
-    uint8_t ALGN8 buf[BUF_SIZE];
+    uint8_t ALGN4 key[32] = {0};
+    uint8_t ALGN4 ks[BLOCK_BYTES];
+    uint8_t ALGN4 seed[SEED_BYTES];
+    uint8_t ALGN4 out[BUF_SIZE];
+    uint8_t ALGN4 buf[BUF_SIZE];
     uint8_t * pbuf = NULL;
 
     for (;;)
@@ -322,7 +332,7 @@ int main(void)
             // RAF: no matter what, below 8 bytes as seed lenght over 32, it fails
             #if 0
             if (SEED_BYTES < 32) {
-                chacha20_block(key, counter++, ks);
+                chacha20_block(key, ks, counter++ /* , _unused noob */);
                 memcpy(key, ks + 32, 32);
             }
             #endif
@@ -341,7 +351,7 @@ int main(void)
                 if (chunk > BLOCK_BYTES)
                     chunk = BLOCK_BYTES;
 
-                chacha20_block(key, counter++, ks);
+                chacha20_block(key, ks, counter++ /* , _unused noob */);
                 // RAF, TODO: for a few bytes a for() is faster
                 #if 0
                 if(chunk >= 8) {

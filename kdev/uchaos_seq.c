@@ -206,10 +206,10 @@ __attribute__((always_inline))
 __attribute__((hot))
 static inline
 uint64_t _get_30ns2(void)  {
-  static
-  uint32_t __thread t = 0 ;
+  static __thread
+      uint32_t t = 0      ;
   struct timespec   ts    ;
-  uint32_t register ct, dt;
+  register uint32_t ct, dt;
 
   // RAF: systems with coarser timers than nS but same API
   // will make this code fail. However, it is better than
@@ -265,7 +265,7 @@ __attribute__((hot))
 static inline
 uint64_t nano1rnd(
 register uint64_t e)  { // used during "e" warming phase
-  uint64_t register t ;
+  register uint64_t t ;
   t = sched_yield_ns(); // jt
   return nano0rnd(e,t);
 }
@@ -278,7 +278,7 @@ static inline
 uint64_t nano2rnd(
 register uint64_t e,
          uint64_t m)  { // used during gen/consume cycle
-  uint64_t register t ;
+  register uint64_t t ;
   t = (m<<32) | tns2(); // mt
   return nano0rnd(e,t);
 }
@@ -289,7 +289,7 @@ uint64_t nano3rnd(
 register uint64_t e,
          uint32_t *m,
          uint32_t *r) {
-  uint64_t register x ;
+  register uint64_t x ;
   *r = x = e^(e >> 32);
    e = (~e) ^ rotl5(x);
   *m =  _comb32make(x);
@@ -307,7 +307,7 @@ __attribute__((hot))
 static inline
 uint64_t nano4rnd(
 register uint64_t e)  {
-  uint64_t register x ;
+  register uint64_t x ;
   x =   e  ^ (e >> 32);
   e = (~e) ^  rotl5(x);
   x =   _comb32make(x);

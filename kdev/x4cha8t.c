@@ -58,6 +58,10 @@ _Static_assert(
 
 /* ************************************************************************** */
 
+#define USE_EXTRN_SEED 1
+static uint64_t __djb2_seed = 14695981039346656037ULL,
+    *__init4_djb2tum_extern_pseed = &__djb2_seed;
+
 #undef  _USE_MM4W
 #define _USE_FNCS
 #include <sys/mman.h>
@@ -233,6 +237,23 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
 #undef QR
 /* ************************************************************************** */
 
+#if 0 //RAF: sha1sum test during make
+#ifndef _CMDNAME
+#define _CMDNAME "uchaos"
+#endif
+#define  CMDNAME XSTR(_CMDNAME)
+#else
+#define  CMDNAME "x4cha8t"
+#endif
+
+static const
+uint8_t ucks_head[] = {
+  "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
+  "\n//> Executing uChaoSys::" CMDNAME " v" VERSION
+  "\n//> Use RNG w/arg for N or 2^n bytes.\n"
+  "\n \0\0\0"
+};
+
 #if 1 //RAF
 #define _rotl32(_w, _n) (_w)
 #define _rotl64(_w, _n) (_w)
@@ -279,10 +300,14 @@ int main(void)
     uint8_t ALGN4 buf[BUF_SIZE];
     uint8_t *pbuf = buf;
 
+    *(ssize_t *)buf = write(2, ucks_head, sizeof(ucks_head));
+
     for (;;)
     {
         uint64_t noob = 0;
         size_t written = 0;
+
+        collect_entropy();                                               // +ent
 
         if(blen < SEED_BYTES) {
 #if 0
@@ -299,14 +324,15 @@ int main(void)
                 goto ending;
             }
             blen += ret;
-            pbuf = buf;
 #else
             #define NENTS 4
             _Static_assert(sizeof(buf) >= sizeof(archul_t) * NENTS,
                    "sizeof(buf) should be sizeof(archul_t) * NENTS minimum");
+            __djb2_seed ^= _get_30ns2_time();
             __init4_djb2tum((archul_t *)buf, NENTS);
             blen += sizeof(archul_t) * NENTS;
 #endif
+            pbuf = buf;
         }
 
         #if 0
@@ -321,7 +347,7 @@ int main(void)
 
         /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
         xoring_initkey(seed);
-        collect_entropy();
+        collect_entropy();                                               // +ent
 
         do {
             size_t chunk = BUF_SIZE - written;
@@ -331,6 +357,7 @@ int main(void)
             noob = urnd_emix();
             chacha20_block(key, ks, _get_30ns2_time(), noob);
             memcpy(out + written, ks, chunk);
+            collect_entropy();                                           // +ent
             written += chunk;
 
             /* RAF: this apparently, against PractRand, it works better than

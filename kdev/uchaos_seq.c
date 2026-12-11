@@ -122,12 +122,11 @@
 # pragma message "Using murmux3() as whitening hash"
 # define white_hash(x)  murmux3(x, 0)
 # define _comb32make(x) comb32make(x)
-# define archul_t void*
 #else
 # define _comb32make(x) comb32make(x)
-# define archul_t void*
 # define white_hash
 #endif
+# define archul_t uintptr_t
 
 #ifdef _USE_RAW_CLOCK
 # ifdef CLOCK_MONOTONIC_RAW
@@ -200,15 +199,24 @@ uint32_t urnd_comb(
 #define get_30ns2() ({ uint64_t _t=_get_30ns2(); \
                     asm volatile("" : "+g"(_t)); _t; })
 
+# define _get_30ns2_ts ts
+static struct timespec _get_30ns2_ts;
+#define ONEBLN 1000000000ULL
+static inline
+uint64_t _get_30ns2_time(void) {
+  return (uint64_t)ts.tv_nsec
+       | (uint64_t)ts.tv_sec * ONEBLN;
+}
+
 // RAF: this function is used only here, and its prototype
 // consistency isn't relevant: returns 64 for the caller.
 __attribute__((always_inline))
 __attribute__((hot))
 static inline
 uint64_t _get_30ns2(void)  {
+
   static __thread
       uint32_t t = 0      ;
-  struct timespec   ts    ;
   register uint32_t ct, dt;
 
   // RAF: systems with coarser timers than nS but same API
@@ -245,6 +253,7 @@ uint64_t _get_30ns2(void)  {
   // 1: a feature than a bug; 2: jitter needs dt.
   return ct;
 }
+# undef ts
 // RAF: since the CPU jittering already shown its validity
 // and its performance, keeping it out the generation makes
 // sense in the quest of challenging the RAM access jitter.

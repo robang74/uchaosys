@@ -19,7 +19,7 @@ static struct {
   void *kbufptr;
   unsigned kbuf_pages_order;
 //archul_t *replicas[TS_N_REPLICAS];
-} ts = { 0 };
+} kts = { 0 };
 
 /*
  * RATIONALE: reset the buffer to avoid the risk of leaking precious information
@@ -31,9 +31,9 @@ static void kbufptr_zfree(void *kbufptr) {
   }
 #ifdef __KERNEL__
   else
-  if(ts.kbufptr && ts.kbuf_pages_order) {
-    memset(ts.kbufptr, 0, (size_t)PAGE_SIZE << ts.kbuf_pages_order);
-    free_pages((unsigned long)ts.kbufptr, ts.kbuf_pages_order);
+  if(kts.kbufptr && kts.kbuf_pages_order) {
+    memset(kts.kbufptr, 0, (size_t)PAGE_SIZE << kts.kbuf_pages_order);
+    free_pages((unsigned long)kts.kbufptr, kts.kbuf_pages_order);
   }
 #endif
 }
@@ -60,14 +60,14 @@ static void kbufptr_zfree(void *kbufptr) {
 #define _IM7(a) IM7(a)
 #endif
 
-static void *ts_mempages_zalloc(void) {
-  if( !ts.kbufptr ) {
-    ts.kbuf_pages_order = get_order(MAX_INPUT_SIZE);
-    if( ts.kbuf_pages_order < get_order(_IM7(TS_N_OFFSET)) )
+static void *kts_mempages_zalloc(void) {
+  if( !kts.kbufptr ) {
+    kts.kbuf_pages_order = get_order(MAX_INPUT_SIZE);
+    if( kts.kbuf_pages_order < get_order(_IM7(TS_N_OFFSET)) )
       return NULL;
-    ts.kbufptr = (void *)__get_free_pages(GPF_KBUF_FLAGS, ts.kbuf_pages_order);
+    kts.kbufptr = (void *)__get_free_pages(GPF_KBUF_FLAGS, kts.kbuf_pages_order);
   }
-  return ts.kbufptr;
+  return kts.kbufptr;
 }
 
 /*
@@ -108,9 +108,9 @@ static void *ts_mempages_zalloc(void) {
 static u64 kbufptr_mseed(u64 t) {
   register unsigned i;
   register archul_t w = TS_N_ADDVAL;
-  volatile archul_t *ptr = ts.kbufptr;
-  volatile u64 *buf = (u64 *)ts.kbufptr;
-  u64 msk, sze = ((u64)PAGE_SIZE << ts.kbuf_pages_order) >> 1;
+  volatile archul_t *ptr = kts.kbufptr;
+  volatile u64 *buf = (u64 *)kts.kbufptr;
+  u64 msk, sze = ((u64)PAGE_SIZE << kts.kbuf_pages_order) >> 1;
   u64 t1, t2, dt, odt = 0;
 #ifdef _PROVIDE_STATS
   u64 mint = -1ULL, maxt = 0, avgt = 0;

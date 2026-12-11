@@ -393,10 +393,10 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
 
 #ifdef _SKIP_TSMEM_SEED
 #define USE_TSMEM_SEED 0
-#define ts_kbufptr    kbufptr
+#define ts_kbufptr     kbufptr
 #else
 #define USE_TSMEM_SEED 1
-#define ts_kbufptr ts.kbufptr
+#define ts_kbufptr kts.kbufptr
 #include "uchaos_mem.h"
 #endif
 
@@ -625,7 +625,7 @@ static inline ssize_t _unprotected_interuptible_kbuf_fill(size_t len) {
 static inline int __init4_djb2tum(archul_t *ebuf, int nents) {
     archul_t seed = HASHSEED ^ get_time_ns();
 #if USE_TSMEM_SEED
-    kbuf = ts_mempages_zalloc();
+    kbuf = kts_mempages_zalloc();
     seed = (!kbuf)  ? knuthmx(seed) : kbufptr_mseed(get_time_ns());
 #else
     kbuf = NULL;

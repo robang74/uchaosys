@@ -49,9 +49,7 @@
 #ifndef BUF_SIZE
 #define BUF_SIZE    4096
 #endif
-#ifndef SEED_BYTES
-#define SEED_BYTES     4 // RAF: for 32-bit fast
-#endif
+#define SEED_BYTES     8 // RAF: fixed
 #define BLOCK_BYTES   64
 
 #define ALGN4 __attribute__((aligned(4)))
@@ -77,7 +75,7 @@ static ssize_t read_full(int fd, void *buf, size_t len)
 
     while (rem > 0) {
         ssize_t n = read(fd, p, rem);
-        if (n > BLOCK_BYTES)
+        if (n > (SEED_BYTES << 4))
             return n;
         if (n > 0) {
             p += (size_t)n;
@@ -122,7 +120,7 @@ static void secure_wipe(void *v, size_t n)
 #define _secure_wipe(_b) secure_wipe(_b, sizeof(_b))
 
 /* MurmurHash3 64-bit finalizer (fmix64) */
-static inline uint64_t murmur3_fmix64(uint64_t k)
+static inline uint64_t murmur3_fmix64(register uint64_t k)
 {
     k ^= k >> 33;
     k *= 0xff51afd7ed558ccdULL;
@@ -197,13 +195,13 @@ static inline uint64_t rotl64(register uint64_t x, register unsigned n)
     x[b] = rotl32(x[b], 7); \
 } while (0)
 
-static inline void chacha20_block(const uint8_t key[32], uint8_t out[64], 
-    uint64_t counter /* , uint64_t _unused noob */ )
+static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
+    uint64_t cntr, uint64_t noob)
 {
-    static const uint32_t sigma[4] = {
+    static const uint32_t ALGN4 sigma[4] = {
         0x61707865, 0x3320646e,
         0x79622d32, 0x6b206574
-    } ALGN4;
+    };
 
     uint32_t ALGN4 v[16];
     uint32_t ALGN4 x[16];
@@ -216,10 +214,10 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
     for (unsigned i = 0; i < 8; ++i)
         v[4 + i] = load32_le(key + 4 * i);
 
-    v[12] = (uint32_t)(counter      ); 
-    v[13] = (uint32_t)(counter >> 32);
-    v[14] = 0;      /* _unused noob */
-    v[15] = 0;      /* _unused noob */
+    v[12] = (uint32_t)(cntr      );
+    v[13] = (uint32_t)(cntr >> 32);
+    v[14] = (uint32_t)(noob >> 32);
+    v[15] = (uint32_t)(noob      );
 
     memcpy(x, v, sizeof(x));
 
@@ -265,7 +263,8 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
 } while(0)
 
 #define xoring_initkey(_buf) do { \
-  if(sizeof(_buf) >= 8)           \
+  if(sizeof(_buf ) >= 8           \
+  && sizeof(void*) >= 8)          \
   xoring_initkey_b8(_buf);        \
   else                            \
   if(sizeof(_buf) >= 4)           \
@@ -273,6 +272,8 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
   else                            \
   xoring_initkey_b1(_buf);        \
 } while(0)
+
+#define v32p(_b,_n) (*(uint32_t *)&((_b)[_n]))
 
 int main(void)
 {
@@ -351,19 +352,8 @@ int main(void)
                 if (chunk > BLOCK_BYTES)
                     chunk = BLOCK_BYTES;
 
-                chacha20_block(key, ks, counter++ /* , _unused noob */);
-                // RAF, TODO: for a few bytes a for() is faster
-                #if 0
-                if(chunk >= 8) {
-                    memcpy(out + written, ks, chunk);
-                } else {
-                    uint8_t *p = out + written;
-                    for(size_t i = 0; i < chunk; i++)
-                        seed[i] = *p++;
-                }
-                #else
+                chacha20_block(key, ks, counter++ , 0ULL);
                 memcpy(out + written, ks, chunk);
-                #endif
                 written += chunk;
 
                 /* RAF: this apparently, against PractRand, it works better than

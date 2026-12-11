@@ -5,6 +5,11 @@
  * when it is feeded by umkaos, working as a CSPRNG 64-bit to 512-bit output.
  *
  * gcc -O3 -g0 -s -mavx2 -std=c11 -Wall -Wextra -Wpedantic x4cha8t.c -o x4cha8t
+
+    CFLAGS="-s -g0 -O2 -MD -falign-functions=32 -fstack-protector"
+    CFLAGS="$CFLAGS -mavx2 -std=c11 -flto -I../usrl"
+    cc $CFLAGS -Wall -Wextra -Wpedantic x4cha8t.c -o x4cha8t
+
  *
  * usage: dd if=/dev/urandom count=1 | x2cha
  *
@@ -50,6 +55,14 @@ _Static_assert(
     (SEED_BYTES % BUF_SIZE == 0 &&
      ((SEED_BYTES / BUF_SIZE) & ((SEED_BYTES / BUF_SIZE) - 1)) == 0),
     "For contraction, SEED_BYTES must be a power-of-two multiple of BUF_SIZE");
+
+/* ************************************************************************** */
+
+#define _USE_FNCS
+#include "uchaos_seq.c"
+#define collect_entropy() urnd_eclt()
+
+/* ************************************************************************** */
 
 static ssize_t read_full(int fd, void *buf, size_t len)
 {
@@ -151,16 +164,6 @@ static inline void store64_le(uint8_t *p, uint64_t x)
 {
         store32_le(p,     (uint32_t)x);
         store32_le(p + 4, (uint32_t)(x >> 32));
-}
-
-static inline uint32_t rotl32(register uint32_t x, register unsigned n)
-{
-    return (x << n) | (x >> (32 - n));
-}
-
-static inline uint64_t rotl64(register uint64_t x, register unsigned n)
-{
-    return (x << n) | (x >> (64 - n));
 }
 
 #define QR(a, b, c, d) do { \
@@ -268,7 +271,7 @@ int main(void)
     uint8_t ALGN4 out[BUF_SIZE];
     uint8_t ALGN4 buf[BUF_SIZE];
     uint8_t *pbuf = NULL;
-
+    
     for (;;)
     {
         size_t written = 0;
@@ -300,13 +303,14 @@ int main(void)
 
         /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
         xoring_initkey(seed);
+        collect_entropy();
 
         do {
             size_t chunk = BUF_SIZE - written;
             if (chunk > BLOCK_BYTES)
                 chunk = BLOCK_BYTES;
 
-            chacha20_block(key, ks, counter++ , 0ULL);
+            chacha20_block(key, ks, counter++ , urnd_emix());
             memcpy(out + written, ks, chunk);
             written += chunk;
 

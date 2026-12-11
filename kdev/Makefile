@@ -8,7 +8,7 @@ EXTRA_CFLAGS += -g0 -O2 -Wall -fstack-protector -s
 # not yet supported -ftrivial-auto-var-init=zero
 
 # Automatically create dependencies by c code files
-EXTRA_CFLAGS += -MD -falign-functions=32
+EXTRA_CFLAGS += -mavx2 -MD -falign-functions=32
 -include $(sources:.c=.d)
 
 KERNVER ?= $(shell uname -r)
@@ -125,6 +125,9 @@ uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	@printf "\nPreparing $@ ...\n"
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
+
+x4cha8t: x4cha8t.c uchaos_seq.h uchaos_seq.c
+	$(call compile,$@,$<,)
 
 #1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 

@@ -58,7 +58,14 @@ _Static_assert(
 
 /* ************************************************************************** */
 
+#undef  _USE_MM4W
 #define _USE_FNCS
+#include <sys/mman.h>
+#ifndef MAP_ANONYMOUS // RAF: TODO
+# define _SKIP_TSMEM_SEED
+#endif
+#include "uchaos_dev.h"
+# undef  VERSION
 #include "uchaos_seq.c"
 #define collect_entropy() urnd_eclt()
 
@@ -264,21 +271,24 @@ static inline void chacha20_block(const uint8_t key[32], uint8_t out[64],
 int main(void)
 {
     int status = 0;
-    size_t blen = 0;
+    ssize_t blen = 0;
     uint8_t ALGN4 key[KEY_BYTES]   = {0};
     uint8_t ALGN4 ks[BLOCK_BYTES]  = {0};
     uint8_t ALGN4 seed[SEED_BYTES] = {0};
     uint8_t ALGN4 out[BUF_SIZE];
     uint8_t ALGN4 buf[BUF_SIZE];
-    uint8_t *pbuf = NULL;
-    
+    uint8_t *pbuf = buf;
+
     for (;;)
     {
+        uint64_t noob = 0;
         size_t written = 0;
-        uint64_t counter = 0;
 
-        if(blen <= 0) {
-            ssize_t ret = read_full(STDIN_FILENO, buf, BUF_SIZE);
+        if(blen < SEED_BYTES) {
+#if 0
+            ssize_t ret;
+            memcpy(buf, pbuf, blen);
+            ret = read_full(STDIN_FILENO, &buf[blen], BUF_SIZE-blen);
             if (ret == 0) {
                 perror("EOF> read stdin");
                 goto ending;
@@ -288,16 +298,24 @@ int main(void)
                 status = EXIT_FAILURE;
                 goto ending;
             }
-            blen = ret;
+            blen += ret;
             pbuf = buf;
-        }
-#if 0
-        memcpy(seed, pbuf, SEED_BYTES);
 #else
+            #define NENTS 4
+            _Static_assert(sizeof(buf) >= sizeof(archul_t) * NENTS,
+                   "sizeof(buf) should be sizeof(archul_t) * NENTS minimum");
+            __init4_djb2tum((archul_t *)buf, NENTS);
+            blen += sizeof(archul_t) * NENTS;
+#endif
+        }
+
+        #if 0
+        memcpy(seed, pbuf, SEED_BYTES);
+        #else
         #define step (KEY_BYTES/sizeof(uint32_t))
         for (int i = 0; i < KEY_BYTES; i += step)
             v32p(key, i) ^= v32p(pbuf, i);
-#endif
+        #endif
         blen -= SEED_BYTES;
         pbuf += SEED_BYTES;
 
@@ -310,7 +328,8 @@ int main(void)
             if (chunk > BLOCK_BYTES)
                 chunk = BLOCK_BYTES;
 
-            chacha20_block(key, ks, counter++ , urnd_emix());
+            noob = urnd_emix();
+            chacha20_block(key, ks, _get_30ns2_time(), noob);
             memcpy(out + written, ks, chunk);
             written += chunk;
 

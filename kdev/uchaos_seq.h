@@ -89,8 +89,8 @@ uint32_t rotl32(uint32_t x, uint8_t n) {
 
 static inline
 __attribute__((always_inline))
-uint32_t rotl64(uint64_t x, uint8_t n) {
-  n &= 63; return (x << n) | (x >> (63-n));
+uint64_t rotl64(uint64_t x, uint8_t n) {
+  n &= 63; return (x << n) | (x >> (64-n));
 }
 
 #ifdef _USE_FNCS //////////////////////////////////////////////////////////

@@ -128,6 +128,7 @@ uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 
 x4cha8t: x4cha8t.c uchaos_seq.h uchaos_seq.c uchaos_dev.h uchaos_tbl.h
 	$(call compile,$@,$<,)
+	sha1sum $@
 
 #1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 

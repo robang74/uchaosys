@@ -82,7 +82,7 @@ static ssize_t read_full(int fd, void *buf, size_t len)
 
     while (rem > 0) {
         ssize_t n = read(fd, p, rem);
-        if (n > (SEED_BYTES << 4))
+        if (n > (KEY_BYTES << 2))
             return n;
         if (n > 0) {
             p += (size_t)n;
@@ -289,85 +289,48 @@ uint8_t ucks_head[] = {
 
 #define v32p(_b,_n) (*(uint32_t *)&((_b)[_n]))
 
+#define __ks_rand_p64__ (*(uint64_t *)&ks[noob % (KEY_BYTES-8)])
+
 int main(void)
 {
     int status = 0;
-    ssize_t blen = 0;
+    uint64_t noob = 0;
     uint8_t ALGN4 key[KEY_BYTES]   = {0};
     uint8_t ALGN4 ks[BLOCK_BYTES]  = {0};
-    uint8_t ALGN4 seed[SEED_BYTES] = {0};
     uint8_t ALGN4 out[BUF_SIZE];
-    uint8_t ALGN4 buf[BUF_SIZE];
-    uint8_t *pbuf = buf;
 
-    *(ssize_t *)buf = write(2, ucks_head, sizeof(ucks_head));
+    collect_entropy();                                                   // init
+
+    noob = write(2, ucks_head, sizeof(ucks_head));
+
+    #define NENTS 4
+    _Static_assert(sizeof(key) >= sizeof(archul_t) * NENTS,
+           "sizeof(key) should be sizeof(archul_t) * NENTS minimum");
+    __djb2_seed ^= _get_30ns2_time();
+    __init4_djb2tum((archul_t *)key, NENTS); // key init
+    noob = __djb2_seed;                      // noob init
+
+    collect_entropy();                                                   // +ent
 
     for (;;)
     {
-        uint64_t noob = 0;
         size_t written = 0;
-
-        collect_entropy();                                               // +ent
-
-        if(blen < SEED_BYTES) {
-#if 0
-            ssize_t ret;
-            memcpy(buf, pbuf, blen);
-            ret = read_full(STDIN_FILENO, &buf[blen], BUF_SIZE-blen);
-            if (ret == 0) {
-                perror("EOF> read stdin");
-                goto ending;
-            }
-            if (ret < 0) {
-                perror("ERR> read stdin");
-                status = EXIT_FAILURE;
-                goto ending;
-            }
-            blen += ret;
-#else
-            #define NENTS 4
-            _Static_assert(sizeof(buf) >= sizeof(archul_t) * NENTS,
-                   "sizeof(buf) should be sizeof(archul_t) * NENTS minimum");
-            __djb2_seed ^= _get_30ns2_time();
-            __init4_djb2tum((archul_t *)buf, NENTS);
-            blen += sizeof(archul_t) * NENTS;
-#endif
-            pbuf = buf;
-        }
-
-        #if 0
-        memcpy(seed, pbuf, SEED_BYTES);
-        #else
-        #define step (KEY_BYTES/sizeof(uint32_t))
-        for (int i = 0; i < KEY_BYTES; i += step)
-            v32p(key, i) ^= v32p(pbuf, i);
-        #endif
-        blen -= SEED_BYTES;
-        pbuf += SEED_BYTES;
-
-        /* Load seed safely into 32-byte key (fold excess bytes if SEED_BYTES > 32). */
-        xoring_initkey(seed);
-        collect_entropy();                                               // +ent
-
         do {
             size_t chunk = BUF_SIZE - written;
             if (chunk > BLOCK_BYTES)
                 chunk = BLOCK_BYTES;
 
-            noob = urnd_emix();
-            chacha20_block(key, ks, _get_30ns2_time(), noob);
-            memcpy(out + written, ks, chunk);
-            collect_entropy();                                           // +ent
+            uint64_t t_ns = _get_30ns2_time();
+            chacha20_block(key, ks, t_ns, noob);
+            __builtin_memcpy(out + written, ks, chunk);
             written += chunk;
 
-            /* RAF: this apparently, against PractRand, it works better than
-             * everything else tried before, and it is the only one that keeps
-             * running above 512MB with 4 bytes of seeding per cycle from umkaos
-             */
-            if(BUF_SIZE > 64 || written >= BUF_SIZE)
-                xoring_initkey(ks);
-        } while (written < BUF_SIZE);
+            noob ^= __ks_rand_p64__;
+            __ks_rand_p64__ ^= nano2rnd(_mr_e, t_ns);                    // injt
+//          __ks_rand_p64__ ^= urnd_emix();                              // injt
+            xoring_initkey(ks);
 
+        } while (written < BUF_SIZE);
         if (write_full(STDOUT_FILENO, out, BUF_SIZE) < 0) {
             perror("ERR> write stdout");
             status = EXIT_FAILURE;
@@ -379,10 +342,8 @@ ending:
 // RAF: internal state zerooing
     _secure_wipe(ks);
     _secure_wipe(key);
-    _secure_wipe(seed);
-    _secure_wipe(&blen);
+    _secure_wipe(&noob);
     _secure_wipe(out);
-    _secure_wipe(buf);
 
    return status;
 }

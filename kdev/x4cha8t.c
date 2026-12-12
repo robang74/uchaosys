@@ -36,10 +36,10 @@
  *
     ./x4cha8t | dd of=/dev/null bs=1M
     //> Executing uChaoSys::x4cha8t v0.4.3
-    ^C 1410650112 bytes (1.4 GB, 1.3 GiB) copied, 3.81308 s, 370 MB/s
+    ^C 2031624192 bytes (2.0 GB, 1.9 GiB) copied, 6.40541 s, 317 MB/s
  
     ( for i in $(seq 1 4); do ./x4cha8t & done ) | dd of=/dev/null bs=1M
-    ^C 7918186496 bytes (7.9 GB, 7.4 GiB) copied, 6.46998 s, 1.2 GB/s
+    ^C 8128843776 bytes (8.1 GB, 7.6 GiB) copied, 7.49394 s, 1.1 GB/s
  *
  * COMPARING SPEED (/dev/random)
  *
@@ -393,19 +393,21 @@ int main(void)
     //RAF: the first call init, the second observes the delay between the twos
     collect_entropy();                                                          // +ent
 
-    for (;;)
+    while (true)
     {
-        size_t written = 0;
-        do {
+        size_t towrite;
+        _Static_assert(BUF_SIZE % BLOCK_BYTES == 0,
+               "BUF_SIZE should be exactly N times BLOCK_BYTES");
+        for(towrite = 0; towrite < BUF_SIZE; towrite += BLOCK_BYTES)
+        {
             uint64_t ALGNED t_ns = 0;
 
     //RAF: use the last nS timestamp as ChaCha20 counter, while {ks,noob} is set
             t_ns = _get_30ns2_time();
     //RAF: here ChaCha20 works as a (CS)PRNG engine, providing a stream of data
             chacha20_block(key, ks, t_ns, noob);
-    //RAF: data are copied to be written in output, no whitening is necessary
-            __builtin_memcpy(out + written, ks, BLOCK_BYTES);
-            written += BLOCK_BYTES;
+    //RAF: data are copied to be towrite in output, no whitening is necessary
+            __builtin_memcpy(out + towrite, ks, BLOCK_BYTES);
 
     //RAF: the noob is updated with data taken from the internal ks state buffer
             noob ^= __ks_rand_p64__;
@@ -424,9 +426,9 @@ int main(void)
     *      scrambler based on the jittering already collected is suggested here.
     *      The MTBL hashing with nS varying multiplicative constants can help.
     */
-        } while (written + BLOCK_BYTES <= BUF_SIZE);
+        }
     //RAF: side channeling can leak the writing pause, not the entropy injection
-        if (write_full(STDOUT_FILENO, out, BUF_SIZE) < 0) {                     // outp
+        if (write_full(STDOUT_FILENO, out, towrite) < 0) {                      // outp
             perror("ERR> write stdout");
             status = EXIT_FAILURE;
             goto ending;

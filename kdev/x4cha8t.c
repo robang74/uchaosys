@@ -254,9 +254,12 @@ uint8_t ucks_head[] = {
   "\n \0\0\0"
 };
 
-#if 1 //RAF
+#if 0 //RAF
 #define _rotl32(_w, _n) (_w)
 #define _rotl64(_w, _n) (_w)
+#else
+#define _rotl32 rotl32
+#define _rotl64 rotl64
 #endif
 
 #define xoring_initkey_b1(_buf) do { \
@@ -326,7 +329,7 @@ int main(void)
             written += chunk;
 
             noob ^= __ks_rand_p64__;
-            __ks_rand_p64__ ^= nano2rnd(_mr_e, t_ns);                    // injt
+            __ks_rand_p64__ ^= nano2rnd(_mr_e, ~t_ns);                   // injt
 //          __ks_rand_p64__ ^= urnd_emix();                              // injt
             xoring_initkey(ks);
 

@@ -110,7 +110,7 @@ endef
 define compile
 	@printf "\nCompiling $1 ...\n"
 	$(OPTS) $(CC) -O1 $2 -I../usrl -s -o $1 -no-pie \
-  	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY  $3
+  	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY $3
 #  	-Wno-format-extra-args
 endef
 
@@ -126,8 +126,8 @@ uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
 
-x4cha8t: x4cha8t.c uchaos_seq.h uchaos_seq.c uchaos_dev.h uchaos_tbl.h
-	$(call compile,$@,$<,)
+x4cha8t: x4cha8t.c uchaos_seq.c uchaos_dev.h uchaos_tbl.h
+	$(call compile,$@,$<,) # -D_USE_MTBL
 	sha1sum $@
 
 #1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #

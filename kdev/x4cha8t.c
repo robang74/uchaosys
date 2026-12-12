@@ -14,8 +14,8 @@
  *
  * However, in this specific case the use of ChaCha20 induces a specifically
  * recognisable executioning pattern that can be isolated and attacked,
- * potentially in real-time (before the execution terminates or identify
- * the application). While some others uChaos TRNGs that adopts the MTBL
+ * potentially in real-time (before the execution terminates or identifies
+ * the application). While some others uChaos TRNGs that adopt the MTBL
  * approach are able to mutate in code execution and encoded data structures
  * without losing performance and by a quick re-compilation (when written in
  * a language that requires such pre-processing). Combined with the uzpexec or
@@ -41,7 +41,17 @@
     ( for i in $(seq 1 4); do ./x4cha8t & done ) | dd of=/dev/null bs=1M
     ^C 7918186496 bytes (7.9 GB, 7.4 GiB) copied, 6.46998 s, 1.2 GB/s
  *
- * TESTING RNG (single-process)
+ * COMPARING SPEED (/dev/random)
+ *
+    krnd4k() { dd bs=4k if=/dev/random status=none; }
+
+    krnd4k | dd of=/dev/null bs=1M
+    ^C 1186119680 bytes (1.2 GB, 1.1 GiB) copied, 3.08741 s, 384 MB/s
+
+    ( for i in $(seq 1 4); do krnd4k & done; ) | dd of=/dev/null bs=1M
+    ^C 5182148608 bytes (5.2 GB, 4.8 GiB) copied, 4.05115 s, 1.3 GB/s
+ *
+ * TESTING RNG (single stream/proc)
  *
     ./.x4cha8t | RNG_test stdin64 -multithreaded -tlshow 256M
     ...
@@ -55,7 +65,7 @@
     length= 512 gigabytes (2^39 bytes), time= 4120 seconds
     no anomalies in 343 test result(s)
  *
- * TESTING RNG (multi-process)
+ * TESTING RNG (interleaved streams)
  *
     ( for i in $(seq 1 4); do ./x4cha8t & done ) |\
       RNG_test stdin64 -multithreaded -tlshow 256M

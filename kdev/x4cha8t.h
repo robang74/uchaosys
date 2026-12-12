@@ -1,3 +1,9 @@
+/*
+ * (c) 2026, Roberto A. Foglietta <roberto.foglietta@gmail.com>, GPLv2
+ *
+ * x4cha8t.h: potentially useful 32/64 bit functions, currently not used.
+ */
+
 static inline uint32_t load32_native(const uint8_t *p)
 {
     uint32_t v;

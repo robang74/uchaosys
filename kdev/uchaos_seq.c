@@ -288,7 +288,7 @@ uint64_t nano2rnd(
 register uint64_t e,
          uint64_t m)  { // used during gen/consume cycle
   register uint64_t t ;
-  t = (m<<32) | tns2(); // mt
+  t = (m<<32) ^ tns2(); // mt
   return nano0rnd(e,t);
 }
 

@@ -70,9 +70,12 @@
     ( for i in $(seq 1 4); do ./x4cha8t & done ) |\
       RNG_test stdin64 -multithreaded -tlshow 256M
     ...
+    length= 256 megabytes (2^28 bytes), time= 1.2 seconds
+      no anomalies in 199 test result(s)
+    ...
     rng=RNG_stdin64, seed=unknown
-    length= 16 gigabytes (2^34 bytes), time= 111 seconds
-      no anomalies in 283 test result(s)
+    length= 128 gigabytes (2^37 bytes), time= 889 seconds
+      no anomalies in 320 test result(s)
  *
  */
 #define _POSIX_C_SOURCE 200809L

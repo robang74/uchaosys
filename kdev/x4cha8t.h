@@ -4,6 +4,10 @@
  * x4cha8t.h: potentially useful 32/64 bit functions, currently not used.
  */
 
+#include <stdint.h>
+#include <stddef.h>
+#include <string.h>
+
 static inline uint32_t load32_native(const uint8_t *p)
 {
     uint32_t v;
@@ -17,6 +21,29 @@ static inline void store32_native(uint8_t *p, uint32_t v)
 }
 
 #if PLATFORM_64BIT /////////////////////////////////////////////////////////////
+
+static __attribute__((always_inline)) inline void
+xoring_initkey(const uint8_t *ks, uint8_t *key)
+{
+    _Static_assert((KEY_BYTES & 7) == 0 && (BLOCK_BYTES & 7) == 0,
+                   "KEY_BYTES and BLOCK_BYTES sizes should be N times 8");
+    _Static_assert((KEY_BYTES & (KEY_BYTES - 1)) == 0,
+                   "KEY_BYTES must be a power of two for bitmask indexing");
+
+    for (size_t i = 0; i < BLOCK_BYTES; i += sizeof(uint64_t)) {
+        size_t k_off = i & (size_t)(KEY_BYTES - 1);
+        size_t s_off = i & (size_t)(BLOCK_BYTES - 1);
+        uint64_t k_val = 0;
+        uint64_t s_val = 0;
+
+        __builtin_memcpy(&k_val, key + k_off, sizeof(k_val));
+        __builtin_memcpy(&s_val, ks + s_off, sizeof(s_val));
+
+        k_val ^= ~_rotl64(s_val, 17);
+
+        __builtin_memcpy(key + k_off, &k_val, sizeof(k_val));
+    }
+}
 
 static inline uint64_t load64_native(const uint8_t *p)
 {

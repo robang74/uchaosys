@@ -127,7 +127,7 @@ uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	./umkaosh > uchaos_tbl.h
 
 x4cha8t: x4cha8t.c uchaos_seq.c uchaos_dev.h uchaos_tbl.h
-	$(call compile,$@,$<,) # -D_USE_MTBL
+	$(call compile,$@,$<,-O2) # -D_USE_MTBL -Wall -Wextra -Wpedantic -flto
 	sha1sum $@
 
 #1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #

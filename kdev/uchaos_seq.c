@@ -142,8 +142,9 @@
 #define _CLOCK_MONO CLOCK_MONOTONIC
 #endif
 
-__attribute__((always_inline))
-static inline
+#define ALWAYS_INLINE __attribute__((always_inline)) inline
+
+ALWAYS_INLINE static
 uint32_t comb32make(
   register uint32_t r) {
 #if USE_MLTP
@@ -202,7 +203,7 @@ uint32_t urnd_comb(
 # define _get_30ns2_ts ts
 static struct timespec _get_30ns2_ts;
 #define ONEBLN 1000000000ULL
-static inline
+static ALWAYS_INLINE
 uint64_t _get_30ns2_time(void) {
   return (uint64_t)ts.tv_nsec
        | (uint64_t)ts.tv_sec * ONEBLN;
@@ -210,9 +211,8 @@ uint64_t _get_30ns2_time(void) {
 
 // RAF: this function is used only here, and its prototype
 // consistency isn't relevant: returns 64 for the caller.
-__attribute__((always_inline))
 __attribute__((hot))
-static inline
+static ALWAYS_INLINE
 uint64_t _get_30ns2(void)  {
 
   static __thread
@@ -260,8 +260,7 @@ uint64_t _get_30ns2(void)  {
 #define tns2() get_30ns2() // redefinition can include vvv
 #define   sched_yield_ns() ({ sched_yield(); get_30ns2(); })
 
-__attribute__((always_inline))
-static inline
+static ALWAYS_INLINE
 uint64_t nano0rnd(
 register uint64_t e,
 register uint64_t t)  {
@@ -269,9 +268,7 @@ register uint64_t t)  {
   return t ^ (e * ~t) ; // et robustness by t-complement
 }
 
-__attribute__((always_inline))
-__attribute__((hot))
-static inline
+static ALWAYS_INLINE
 uint64_t nano1rnd(
 register uint64_t e)  { // used during "e" warming phase
   register uint64_t t ;
@@ -282,8 +279,7 @@ register uint64_t e)  { // used during "e" warming phase
 // RAF: here m is a "comb" 32bit multiplier constant made
 // of bytes with 3 to 5 bits of the same kind and a good
 // bit alternance, in which "111" or "000" are forbidden.
-__attribute__((always_inline))
-static inline
+static ALWAYS_INLINE
 uint64_t nano2rnd(
 register uint64_t e,
          uint64_t m)  { // used during gen/consume cycle
@@ -292,8 +288,7 @@ register uint64_t e,
   return nano0rnd(e,t);
 }
 
-__attribute__((always_inline))
-static inline
+static ALWAYS_INLINE
 uint64_t nano3rnd(
 register uint64_t e,
          uint32_t *m,
@@ -311,9 +306,8 @@ register uint64_t e,
 
 __thread urnd_mr_t _urnd_entr;
 
-__attribute__((always_inline))
 __attribute__((hot))
-static inline
+static ALWAYS_INLINE
 uint64_t nano4rnd(
 register uint64_t e)  {
   register uint64_t x ;
@@ -324,8 +318,10 @@ register uint64_t e)  {
   return white_hash(e);
 }
 
+__attribute__((hot))
 void urnd_eclt(void) { _mr_e = nano1rnd(_mr_e); }
 
+__attribute__((hot))
 uint64_t urnd_emix(void) {
   _mr_e = nano4rnd(_mr_e);
                  // RAF: single 64 bit var design is for x86_64

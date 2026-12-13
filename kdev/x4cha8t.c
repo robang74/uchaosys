@@ -328,10 +328,10 @@ void xoring_initkey(uint8_t *ks, uint8_t *key)
            "KEY_BYTES must be a power of two");
     _Static_assert((BLOCK_BYTES & (BLOCK_BYTES - 1)) == 0,
            "BLOCK_BYTES must be a power of two");
-    for (register size_t i = 0; i < BLOCK_BYTES; i += sizeof(uint64_t))
+    for (register size_t j = 0, i = 0; i < BLOCK_BYTES; i += sizeof(uint64_t))
         *(uint64_t *)( &key[i & (KEY_BYTES-1)] ) ^=
             ~_rotl64(*(uint64_t *)( &ks[i & (BLOCK_BYTES-1)] ),
-              _mr_e & (1ULL << (i & (BLOCK_BYTES-1))) ? 17 : 7);
+              _mr_e & (1ULL << (j++ & (BLOCK_BYTES-1))) ? 17 : 7);
     //RAF: conditional rotation on entropy internal states bits creates branches
 }
 

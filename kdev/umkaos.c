@@ -440,6 +440,7 @@ int main(int argc, char *argv[]) {
           print1("  const. n.%02d: 0x%08x --> b#%s\n",
             n, rndm[n], bit64str(rndm[n], 32));
         }
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);
       }
     }
     #if USE_FNCS

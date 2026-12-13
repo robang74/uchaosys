@@ -24,19 +24,21 @@ static struct {
 /*
  * RATIONALE: reset the buffer to avoid the risk of leaking precious information
  */
+#ifdef __KERNEL__
 static void kbufptr_zfree(void *kbufptr) {
   if(kbufptr) {
     memset(kbufptr, 0, MAX_INPUT_SIZE);
     kfree(kbufptr);
   }
-#ifdef __KERNEL__
+  #ifdef __KERNEL__
   else
   if(kts.kbufptr && kts.kbuf_pages_order) {
     memset(kts.kbufptr, 0, (size_t)PAGE_SIZE << kts.kbuf_pages_order);
     free_pages((unsigned long)kts.kbufptr, kts.kbuf_pages_order);
   }
-#endif
+  #endif
 }
+#endif
 
 /*
  * RATIONALE: doing a plain p + (TS_N_OFFSET * i) with TS_N_OFFSET as m * 2^n,

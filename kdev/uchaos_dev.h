@@ -408,7 +408,9 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
  * The 'volatile' isn't a SMP memory barrier as we expect but each CPU core
  * cache therefore for the most general implementation 'atomic_t' is the way.
  */
+#ifdef _CHK_LOOP_FAIL
 static atomic_t loop_failure = ATOMIC_INIT(0);
+#endif
 
 /*
  * Every static inline function called in djb2tum will be
@@ -422,8 +424,9 @@ static archul_t djb2tum(archul_t seed, int num)
     static __THREAD u64 nexp = 0, evnt = 0, ncl = 0, tcyl = 0, nhsh = 0;
     static __THREAD archul_t avg = 0, jmn = -1, jmx = 0, javg = 0;
 #endif
+#ifdef _CHK_LOOP_FAIL
     static __THREAD unsigned long failure_jiff = 0;
-
+#endif
     volatile int i, j = 0; // volatile as current CPU memory barrier in the loop
     register archul_t ent = 0, hsh = ohs; // these two in particular need accel.
     archul_t tns, dlt, dff, ons = 0;
@@ -500,7 +503,7 @@ reschedule:
             else ons = tns;
         } while( dtskew(dlt) );
 
-        if(dmn == -1) { dmn = dlt;                            goto reschedule; }
+        if(dmn == (archul_t)-1) { dmn = dlt;                  goto reschedule; }
 
         if( dlt < dmn ) {
             dff = dmn - dlt; dmn = dlt;
@@ -532,7 +535,7 @@ reschedule:
             if( excp ) { hsh = murmux3(hsh, ons); }
             excp = 0;
 #ifdef _PROVIDE_STATS
-            if( jmn == -1 ) jmn = dff;
+            if( jmn == (archul_t)-1 ) jmn = dff;
             else
             if( dff < jmn ) jmn = dff;
             if( dff > jmx ) jmx = dff;
@@ -569,7 +572,9 @@ reschedule:
  * and near an imminent collapse but this wouldn't allow to creates a DoS here
  * rather than a soft-degradation of the service quality like doing LCG as RNG.
  */
+#ifdef _CHK_LOOP_FAIL
 enforcedquit:
+#endif
     ent = hsh;                             // forget the entropy mixed in hash
     hsh = murmux3(hsh, ohs);               // whitening the hash before deliver
     ohs = ent;                             // keep the hashing internal state

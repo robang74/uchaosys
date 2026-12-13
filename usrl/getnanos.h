@@ -15,7 +15,8 @@
 #define get_nanos() ({ uint64_t _t=_get_nanos(); \
                       asm volatile("" : "+g"(_t)); _t; })
 
-static inline volatile uint64_t _get_nanos(void) {
+__attribute__((always_inline)) inline
+static uint64_t _get_nanos(void) {
     static uint64_t start = 0;
     struct timespec ts;
     

@@ -109,9 +109,9 @@ endef
 
 define compile
 	@printf "\nCompiling $1 ...\n"
-	$(OPTS) $(CC) -O1 $2 -I../usrl -s -o $1 -no-pie \
-  	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY $3
-#  	-Wno-format-extra-args
+	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto \
+	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY $3 \
+# -Wall # -Wextra # -Wpedantic # -Wno-format-extra-args
 endef
 
 preptest:
@@ -127,7 +127,7 @@ uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	./umkaosh > uchaos_tbl.h
 
 x4cha8t: x4cha8t.c uchaos_seq.c uchaos_dev.h uchaos_tbl.h
-	$(call compile,$@,$<,-O2) # -D_USE_MTBL -Wall -Wextra -Wpedantic -flto
+	$(call compile,$@,$<,-O2 -flto -Wall ) # -D_USE_MTBL -Wpedantic -flto
 	sha1sum $@
 
 #1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #

@@ -122,7 +122,7 @@ _Static_assert(
 
 /* ************************************************************************** */
 
-#define USE_EXTRN_SEED 1
+#define _USE_EXTRN_SEED
 static uint64_t __djb2_seed = 14695981039346656037ULL,
     *__init4_djb2tum_extern_pseed = &__djb2_seed;
 
@@ -344,6 +344,7 @@ int main(void)
     *      by its own intrinsic properties, doesn't require whitening.
     */
     int status = 0;
+    uint64_t ALGNED t_ns = 0;
     uint64_t ALGNED noob = 0;
     uint8_t  ALGNED out[BUF_SIZE];
     uint8_t  ALGNED key[KEY_BYTES]  = {0};
@@ -354,12 +355,13 @@ int main(void)
 
     noob = write(2, ucks_head, sizeof(ucks_head));
 
-    //RAF: provide a stochastic CPU/RAM jittering initial state for PRNG engine
     #define NENTS 4
     _Static_assert(sizeof(key) >= sizeof(archul_t) * NENTS,
            "sizeof(key) should be sizeof(archul_t) * NENTS minimum");
-    __djb2_seed ^= _get_30ns2_time();
-    __init4_djb2tum((archul_t *)key, NENTS); // key init
+    //RAF: multiplication for murmul2 added to 1E-3 decouple interleaved streams
+    __djb2_seed ^= (uint64_t)murmul2 * _get_30ns2_time();                       // note
+    //RAF: provide a stochastic CPU/RAM jittering initial state for PRNG engine
+    __init4_djb2tum((archul_t *)key, NENTS);  // key init
     noob = __djb2_seed;                      // noob init
 
     //RAF: the first call init, the second observes the delay between the twos
@@ -372,8 +374,6 @@ int main(void)
                "BUF_SIZE should be exactly N times BLOCK_BYTES");
         for(towrite = 0; towrite < BUF_SIZE; towrite += BLOCK_BYTES)
         {
-            uint64_t ALGNED t_ns = 0;
-
     //RAF: use the last nS timestamp as ChaCha20 counter, while {ks,noob} is set
             t_ns = _get_30ns2_time();
     //RAF: here ChaCha20 works as a (CS)PRNG engine, providing a stream of data

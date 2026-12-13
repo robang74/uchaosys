@@ -623,11 +623,11 @@ static inline ssize_t _unprotected_interuptible_kbuf_fill(size_t len) {
  * setup O(1) negligible compared with the elaboration time O(size/N).
  */
 static inline int __init4_djb2tum(archul_t *ebuf, int nents) {
-#if USE_EXTRN_SEED
+#ifdef _USE_EXTRN_SEED
     archul_t *pseed = __init4_djb2tum_extern_pseed;
     #define _djb2_seed *pseed
 #else
-    archul_t _djb2_seed = HASHSEED ^ get_time_ns();
+    archul_t _djb2_seed = ((uint64_t)murmul2 * get_time_ns()) ^ HASHSEED;       //x4cha8t
     #if USE_TSMEM_SEED
     kbuf = kts_mempages_zalloc();
     _djb2_seed = (!kbuf)  ? knuthmx(_djb2_seed) : kbufptr_mseed(get_time_ns());

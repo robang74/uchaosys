@@ -36,10 +36,10 @@
  *
     ./x4cha8t | dd of=/dev/null bs=1M
     //> Executing uChaoSys::x4cha8t v0.4.3
-    ^C 2017169408 bytes (2.0 GB, 1.9 GiB) copied, 4.99481 s, 404 MB/s
+    ^C 1030189056 bytes (1.0 GB, 982 MiB) copied, 2.70898 s, 380 MB/s
 
     ( for i in $(seq 1 4); do ./x4cha8t & done ) | dd of=/dev/null bs=1M
-    ^C 4640010240 bytes (4.6 GB, 4.3 GiB) copied, 3.43009 s, 1.4 GB/s
+    ^C 4918472704 bytes (4.9 GB, 4.6 GiB) copied, 3.71507 s, 1.3 GB/s
  *
  * COMPARING SPEED (/dev/random)
  *
@@ -330,7 +330,9 @@ void xoring_initkey(uint8_t *ks, uint8_t *key)
            "BLOCK_BYTES must be a power of two");
     for (register size_t i = 0; i < BLOCK_BYTES; i += sizeof(uint64_t))
         *(uint64_t *)( &key[i & (KEY_BYTES-1)] ) ^=
-            ~_rotl64(*(uint64_t *)( &ks[i & (BLOCK_BYTES-1)] ), 17);
+            ~_rotl64(*(uint64_t *)( &ks[i & (BLOCK_BYTES-1)] ),
+              _mr_e & (1ULL << (i & (BLOCK_BYTES-1))) ? 17 : 7);
+    //RAF: conditional rotation on entropy internal states bits creates branches
 }
 
 int main(void)

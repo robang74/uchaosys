@@ -4,7 +4,7 @@
  */
 //> Executing uChaoSys::umkaos v0.4.2
 
-static const uint32_t __thread copy[] = {
+static __thread const uint32_t copy[] = {
   0xa6474558, 0x844d4072, 0x9e4d4311, 0x805b5862, 
   0xd8040d72, 0x960f1f3a, 0xc31f2a68, 0xcb030b30, 
   0x8c415e65, 0xda213a15, 0x864d6060, 0x8342607d, 
@@ -17,7 +17,7 @@ static const uint32_t __thread copy[] = {
 };
 #define COPY_SZE 128
 
-static const uint32_t __thread mltp[] = {
+static __thread const uint32_t mltp[] = {
   0xb4d32d34, 0xccd95a4c, 0x99cb354a, 0xa6ad552a, 
   0x9a5b4d94, 0xa5d6332c, 0xd4d55332, 0xd2ab6a49, 
   0x00b4d32d, 0x00ccd95a, 0x0099cb35, 0x00a6ad55, 
@@ -29,7 +29,7 @@ static const uint32_t __thread mltp[] = {
 #define MLTP_CHK 0x2889899c0bd7c30e
 
 __attribute__((aligned(4)))
-static const uint32_t __thread mtbl[] = {
+static __thread const uint32_t mtbl[] = {
   0x644c5434, 0x262aa44a, 0x252c2994, 0x92495232, 
   0x565a662d, 0x59556935, 0x65332b4d, 0x4b6a3653, 
   0x6dd9cdd3, 0x9badb5cb, 0xdad6b35b, 0xb6ab6bd5, 

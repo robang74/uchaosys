@@ -322,6 +322,21 @@ uint8_t ucks_head[] = {
 #define _secure_wipe_b(_b) secure_wipe(_b, sizeof(_b))
 #define _secure_wipe_v(_v) secure_wipe((void *)&_v, sizeof(_v))
 
+#ifdef _DO_QUICK
+# define _USE_MCPY
+# ifndef BY_SHIFT
+# define BY_SHIFT 8
+# endif
+#endif
+
+#ifndef  BY_SHIFT
+# define BY_SHIFT 5
+#endif
+
+#if ( BY_SHIFT & 0x03 )
+# pragma message "voluntary unaligned memory access"
+#endif
+
 static ALWAYS_INLINE __attribute__((hot))
 void xoring_initkey(uint8_t *ks, uint8_t *key)
 {
@@ -332,17 +347,41 @@ void xoring_initkey(uint8_t *ks, uint8_t *key)
     */
     _Static_assert((KEY_BYTES & 7) == 0 && (BLOCK_BYTES & 7) == 0,
            "KEY_BYTES and BLOCK_BYTES sizes should be N times 8");
-    _Static_assert(BLOCK_BYTES >= KEY_BYTES,
-           "BLOCK_BYTES should be greater or equal to KEY_BYTES");
+    _Static_assert(BLOCK_BYTES >= KEY_BYTES * 2,
+           "BLOCK_BYTES should be greater or equal to 2*KEY_BYTES");
     _Static_assert((KEY_BYTES & (KEY_BYTES - 1)) == 0,
            "KEY_BYTES must be a power of two");
     _Static_assert((BLOCK_BYTES & (BLOCK_BYTES - 1)) == 0,
            "BLOCK_BYTES must be a power of two");
-    for (register size_t j = 0, i = 0; i < BLOCK_BYTES; i += sizeof(uint64_t))
-        *(volatile uint64_t *)( &key[i & (KEY_BYTES-1)] ) ^=
-            ~_rotl64(*(volatile uint64_t *)( &ks[i & (BLOCK_BYTES-1)] ),
-              _mr_e & (1ULL << (j++ & (BLOCK_BYTES-1))) ? 17 : 7);
+    _Static_assert((BY_SHIFT >= 0 && BY_SHIFT <= 8),
+           "BY_SHIFT must be set between 0 and 8");
+    //RAF: voluntary unaligned memory access, when the platform support it
+    #define KEY_MSK(_i) (_i & (KEY_BYTES-1))
+    #define BLK_MSK(_j) (_j & (BLOCK_BYTES-1))
+    #define vpr64_t(_k) (*(volatile uint64_t *)(_k))
+    register size_t j = 0, i = 0;
+    if (BY_SHIFT) vpr64_t(&key[KEY_BYTES]) = vpr64_t(key); // tail set
+#ifdef _USE_MCPY
+    //RAF: more conservative and faster approach for updating the ChaCha20's key
+    static const size_t   s = 0;
+    __builtin_memcpy(key, ks, KEY_BYTES);
+    for (                 i = KEY_BYTES ;
+#else
+    static const size_t   s = BY_SHIFT  ;
+    for (                               ;
+#endif
+         i < BLOCK_BYTES; i += sizeof(uint64_t)
+    ) {
+        vpr64_t( &key[KEY_MSK(i) + s] ) ^=
+          ~_rotl64( vpr64_t( &ks[BLK_MSK(i)] ),
+            _mr_e & (1ULL << BLK_MSK(j++)) ? 17 : 7 );
     //RAF: conditional rotation on entropy internal states bits creates branches
+    }
+#ifdef _USE_MCPY
+    if (BY_SHIFT) vpr64_t(key) ^= vpr64_t(&key[KEY_BYTES]); // head restore
+#else
+    if (BY_SHIFT) vpr64_t(key)  = vpr64_t(&key[KEY_BYTES]); // head restore
+#endif
 }
 
 int main(void)
@@ -357,8 +396,9 @@ int main(void)
     uint64_t ALGNED t_ns = 0;
     uint64_t ALGNED noob = 0;
     uint8_t  ALGNED out[BUF_SIZE];
-    uint8_t  ALGNED key[KEY_BYTES]  = {0};
-    uint8_t  ALGNED ks[BLOCK_BYTES] = {0};
+    uint8_t  ALGNED ks[BLOCK_BYTES]  = {0};
+    //RAF: +n for unaligned access, and 8 for a whole word exchange head<->tail
+    uint8_t  ALGNED key[KEY_BYTES + 8] = {0};
 
     //RAF: init the entropy collector system, just calling the nS time reading
     collect_entropy();                                                          // init

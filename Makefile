@@ -452,9 +452,8 @@ distclean: deepclean
 	make -C zig $@
 
 # target: build related ////////////////////////////////////////////////////////
-.PHONY: buildemu _buildemu buildsys qemu-arm64
-
-QEMUTODO := $(MUSLTGZ) minz/amalgamation/.done ucfg/pkg-config qemu/src/.done
+.PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo
+.PHONY: qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
 
 ucfg/pkg-config: | .sync
 	@$(call print_start,"","")
@@ -472,7 +471,18 @@ qemu/src/.done: | .sync
 	cd qemu && sh make.sh sources
 	@$(call print_stop)
 
-qemu/output/$(QBIN): $(QEMUTODO) | zcmd/uzpack
+qemu_todo_1: | $(MUSLTGZ)
+
+qemu_todo_2: | minz/amalgamation/.done
+
+qemu_todo_3: | ucfg/pkg-config
+
+qemu_todo_4: | qemu/src/.done
+
+qemu_todo:
+	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
+
+qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")
 	cd qemu && rm -f output/$(QBIN) && sh make.sh
 	sh zcmd/uzpack.sh -9 qemu/output/$(QBIN) $(QBIN).uzp

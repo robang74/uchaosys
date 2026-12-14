@@ -145,7 +145,7 @@ static ssize_t dev_read(struct file *fp, char *ubuf, size_t len, loff_t *of)
     else
     if ( copy_to_user(ubuf, (u8 *)kbuf, sent) )
         sent = -EFAULT;
-    memset(kbuf, 0, sent); // the user remains the only owner of trasfered data.
+    __builtin_memset(kbuf, 0, sent); // the user remains the only owner of trasfered data.
 
     mutex_unlock(&uchaos_lock); // ------------------------------------------- //
 
@@ -188,7 +188,7 @@ static ssize_t dev_write(struct file *filep, const char *ubuf, size_t len,
         n = clear_user((void __user *)ubuf, len);
         for(n = 0, nh = len >> ABL; n < nh; hash ^= (archul_t)kbuf[n++]);
         // immediately after elaboration data is zeroed, and hash also
-        memset(kbuf, 0, len); (void)djb2tum(hash, init_runs); hash = 0;
+        __builtin_memset(kbuf, 0, len); (void)djb2tum(hash, init_runs); hash = 0;
     }
 
     mutex_unlock(&uchaos_lock);
@@ -209,16 +209,16 @@ static struct file_operations fops = {
  * RATIONALE: reset the buffer to avoid the risk of leaking precious information
  */
 #if USE_TSMEM_SEED
-#define zfree(p) if(p) { memset(p, 0, KBUFSIZE); kbufptr_zfree(p); }
+#define zfree(p) if(p) { __builtin_memset(p, 0, KBUFSIZE); kbufptr_zfree(p); }
 #else
-#define zfree(p) if(p) { memset(p, 0, KBUFSIZE); kfree(p); }
+#define zfree(p) if(p) { __builtin_memset(p, 0, KBUFSIZE); kfree(p); }
 #endif
 
 #ifdef hwrng_register
 static int uchaos_read(struct hwrng *rng, void *buf, size_t max, bool wait) {
     mutex_lock(&uchaos_lock);
     max = _unprotected_interuptible_kbuf_fill(max);
-    memcpy(buf, kbuf, max);
+    __builtin_memcpy(buf, kbuf, max);
     mutex_unlock(&uchaos_lock);
     return max;
 }

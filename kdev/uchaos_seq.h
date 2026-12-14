@@ -56,10 +56,10 @@
   #include "uchaos_tbl.h"
   #if USE_MTBL
     #define TABLESZE MTBL_SZE
-    #define urnd_init() memcpy(table, mtbl, TABLESZE)
+    #define urnd_init() __builtin_memcpy(table, mtbl, TABLESZE)
   #endif
   #if USE_MLTP
-    #define urnd_init() memset(table,    0, TABLESZE)
+    #define urnd_init() __builtin_memset(table,    0, TABLESZE)
   #endif
 #else
   #define   urnd_init() do{}while(0)

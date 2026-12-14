@@ -105,7 +105,7 @@
 
   static inline void *zmalloc(size_t len) {
     void *p = malloc(len);
-    if(p) memset(p, 0, len);
+    if(p) __builtin_memset(p, 0, len);
     return p;
   }
   #define kzalloc(a,b) zmalloc(a)

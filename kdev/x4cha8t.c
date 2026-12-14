@@ -270,7 +270,7 @@ void chacha20_block(const uint8_t key[32], uint8_t out[64],
     v[14] = (uint32_t)(noob >> 32);
     v[15] = (uint32_t)(noob      );
 
-    memcpy(x, v, sizeof(x));
+    __builtin_memcpy(x, v, sizeof(x));
 
     for (unsigned i = 0; i < 10; ++i) {
         QR(0, 4,  8, 12);

@@ -165,7 +165,7 @@ void cpyxcpy(void *vp, uint32_t m) {
       *p++ = m ^ *q++;
     *p++ = m;
   } else {
-    memcpy(vp, q, COPY_SZE);
+    __builtin_memcpy(vp, q, COPY_SZE);
   }
   *(uint32_t *)((uint8_t *)vp + COPY_SZE) = 0UL;
 }

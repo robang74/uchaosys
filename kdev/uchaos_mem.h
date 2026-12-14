@@ -30,13 +30,13 @@ static struct {
 #ifdef __KERNEL__
 static void kbufptr_zfree(void *kbufptr) {
   if(kbufptr) {
-    memset(kbufptr, 0, MAX_INPUT_SIZE);
+    __builtin_memset(kbufptr, 0, MAX_INPUT_SIZE);
     kfree(kbufptr);
   }
   #ifdef __KERNEL__
   else
   if(kts.kbufptr && kts.kbuf_pages_order) {
-    memset(kts.kbufptr, 0, (size_t)PAGE_SIZE << kts.kbuf_pages_order);
+    __builtin_memset(kts.kbufptr, 0, (size_t)PAGE_SIZE << kts.kbuf_pages_order);
     free_pages((unsigned long)kts.kbufptr, kts.kbuf_pages_order);
   }
   #endif
@@ -126,7 +126,7 @@ static u64 kbufptr_mseed(u64 t) {
     // creating a mask for half of the buffer size and 64-bit aligned addresses
     msk = ((sze - 1) >> 3) << 3;
     for (i = 0; i < TS_N_REPLICAS; ++i) {
-      memcpy((void *)ptr, (void *)((uint8_t *)_printk + ((u16)t1 & msk)), sze);
+      __builtin_memcpy((void *)ptr, (void *)((uint8_t *)_printk + ((u16)t1 & msk)), sze);
       w ^= *ptr + TS_N_ADDVAL;
       t2 = get_time_ns();
       dt = (t2 > t1) ? t2 - t1 : 0;

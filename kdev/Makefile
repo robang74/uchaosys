@@ -122,11 +122,11 @@ prepfull:
 
 uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
 	@printf "\nPreparing $@ ...\n"
-	$(OPTS) $(CC) -O1 $< -I../usrl -s -o umkaosh -D_USE_FNCS
+	$(OPTS) -O2 $(CC) $< -I../usrl -s -o umkaosh -D_USE_FNCS
 	./umkaosh > uchaos_tbl.h
 
 x4cha8t: x4cha8t.c uchaos_seq.c uchaos_dev.h uchaos_tbl.h
-	$(call compile,$@,$<,-O2 -flto -Wall -Wextra -Wpedantic) # -D_USE_MTBL -Wpedantic
+	$(call compile,$@,$<,) # -O3 -D_DO_QUICK -D_USE_MTBL
 	sha1sum $@
 
 #1 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
@@ -185,7 +185,7 @@ urtaox: umkaos.c uchaos_seq.h uchaos_seq.c uchaos_tbl.h
 urngclean:
 	rm -f $(TARGETS) uchaos_tbl.h umkaosh $(KO_FILE)*
 
-clean: urgclean
+clean: urngclean
 	$(MAKE) -C $(KDIR) M=$(PWD) clean ||:
 
 veryclean: clean

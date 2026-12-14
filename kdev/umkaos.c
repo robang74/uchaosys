@@ -84,6 +84,8 @@
   ( bit(0, x) + bit(1, x) + bit(2, x) + bit(3, x) +  \
   + bit(4, x) + bit(5, x) + bit(6, x) + bit(7, x) ); })
 
+#define UNUSED __attribute__((__unused__))
+
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef const uint32_t cu32_t;
@@ -225,8 +227,9 @@ uint64_t chktbl(const void *vp) {
   for (i = s = w = 0, m = 1; *tb; i++, tb++) {
     w ^= *tb; m *= *tb; s += *tb;
   }
-  if(!m)
+  if(!m) {
     prterr("\n> ERROR: Check(!!m) failed!!\n");
+  }
   w ^= s + m;
   y  = (uint64_t)  w * m;
   y ^= (y >> 32) + s + m;
@@ -234,10 +237,11 @@ uint64_t chktbl(const void *vp) {
 }
 
 static inline
-int chktbl_match(const void *vp, uint64_t tochk, const char *str) {
+int chktbl_match(const void *vp, uint64_t tochk, const char UNUSED *str) {
   uint64_t chk = chktbl(vp);
-  if(tochk != chk)
+  if (tochk != chk) {
     prterr("\n> MISMATCH %s: 0x%016" PRIx64 ", \n", str, chk);
+  }
   return (tochk != chk);
 }
 
@@ -253,10 +257,10 @@ unsigned _strlen(uint8_t *str) {
 // This "least effort" funtion displays differntly on big-endian,
 // but it can be a "feature" rather than a bug see the enconding.
 static const volatile char *
-bit64str (uint64_t register v,
-          const unsigned    n) {
-  static char __thread b[65]   ;
-  for (int i = 0; i < n; i++)
+bit64str (register uint64_t v,
+          const uint32_t    n) {
+  static __thread char b[65]   ;
+  for (uint32_t i = 0; i < n; i++)
     b[i] = '0' + bit(n-i-1, v) ;
   return ({ b[n] = 0; b; })    ;
 }
@@ -403,7 +407,7 @@ int main(int argc, char *argv[]) {
 #endif /////////////////////////////////////////////////////////////////// #3 //
 
   do {
-    int max = (argn?:4);
+    uint32_t max = (argn?:4);
     uint32_t rndr[4], rndm[4];
 
     uint8_t mpage[WRITESZE];
@@ -412,7 +416,7 @@ int main(int argc, char *argv[]) {
     collect_entropy(); // entc: 5,3,3 (+1)
 
     // RAF: the generative hot-loop is optimised for 32bit \\\\\\\\\\\\\\/
-    for(int k = 0; k < ncycl; k++) {
+    for(uint32_t k = 0; k < ncycl; k++) {
       for(n = 0; n < max; n++) {
         #if USE_FNCS
         #define r urnd_e32r()
@@ -486,7 +490,7 @@ int main(int argc, char *argv[]) {
 
       #define ATTR_WEAK "\n__attribute__((weak))"
       #define ATTR_ALGN "\n__attribute__((aligned(4)))"
-      #define ARRY_TYPE "\nstatic const uint32_t __thread "
+      #define ARRY_TYPE "\nstatic __thread const uint32_t "
       #define STAT_TYPE "\nstatic"
       #define ARRY_OPEN "[] = {"
       #define ARRY_CLSE "\n};"

@@ -151,7 +151,7 @@ uint32_t comb32make(
 #if USE_MLTP
   register uint32_t n =
                 MLTP_SZE;
-  uint8_t register *p =
+  register uint8_t *p =
         (uint8_t *) mltp;
   r ^= (r >> 7)^(r >>14);
   r ^= (r >>21)^(r >>28);

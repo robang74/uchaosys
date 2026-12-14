@@ -120,9 +120,9 @@ void     urnd_eclt(void);
 #define _mr_m urnd_mr32_m(_urnd_entr)
 #define _mr_r urnd_mr32_r(_urnd_entr)
 
-#define       urnd_e32r() ({ _mr_r; })
-#define       urnd_e32m() ({ _mr_m; })
-#define       urnd_e64e() ({ _mr_e; })
+#define       urnd_e32r() ( _mr_r )
+#define       urnd_e32m() ( _mr_m )
+#define       urnd_e64e() ( _mr_e )
 
 #else //////////////////////////////////////////////////////////////////////////
 #define USE_FNCS 0

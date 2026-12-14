@@ -7,13 +7,16 @@
 #ifndef UCHAOS_MEM_H
 #define UCHAOS_MEM_H
 
+#define M(x) __extension__ (x)
+
 #define TS_N_ORDER 3
 #define TS_N_MULVAL murmul3
 #define TS_N_ADDVAL murmul4
 #define TS_N_OFFSET (HASHSIZE << 1)
 #define TS_N_REPLICAS ((1 << TS_N_ORDER) - 1)
 #define GPF_KBUF_FLAGS (GFP_KERNEL | __GFP_ZERO | __GFP_COMP | __GFP_NOWARN)
-#define IM7(a) ({ size_t _a = (a); ((_a << TS_N_ORDER) - _a); }) // 2^n - 1
+#define __IM7(a) { size_t _a = (a); ((_a << TS_N_ORDER) - _a); } // 2^n - 1
+#define   IM7(a) M(__IM7(a))
 
 static struct {
   void *kbufptr;
@@ -99,7 +102,8 @@ static void *kts_mempages_zalloc(void) {
  * As expected with QZERO=1 the TS mem access seeding is repeatable among reboots.
  */
 
-#define IDIV(a,b) ({ u64 _a=(a), _b=(b); (_a + (_b >> 1)) / _b; })
+#define _IDIV(a,b) { u64 _a=(a), _b=(b); (_a + (_b >> 1)) / _b; }
+#define  IDIV(a,b) M(_IDIV(a,b))
 
 #ifndef _NO_PROVIDE_STATS // Logic inversion, stats here are light a 1-time only
   #ifndef  _PROVIDE_STATS
@@ -122,7 +126,7 @@ static u64 kbufptr_mseed(u64 t) {
     // creating a mask for half of the buffer size and 64-bit aligned addresses
     msk = ((sze - 1) >> 3) << 3;
     for (i = 0; i < TS_N_REPLICAS; ++i) {
-      memcpy((void *)ptr, (void *)_printk + ((u16)t1 & msk), sze);
+      memcpy((void *)ptr, (void *)((uint8_t *)_printk + ((u16)t1 & msk)), sze);
       w ^= *ptr + TS_N_ADDVAL;
       t2 = get_time_ns();
       dt = (t2 > t1) ? t2 - t1 : 0;

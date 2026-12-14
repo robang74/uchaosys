@@ -109,9 +109,8 @@ endef
 
 define compile
 	@printf "\nCompiling $1 ...\n"
-	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto \
-	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY $3 -Wall -Wextra \
-# -Wall # -Wextra # -Wpedantic # -Wno-format-extra-args
+	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto -Wpedantic \
+	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY $3 -Wall -Wextra
 endef
 
 preptest:

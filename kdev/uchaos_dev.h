@@ -311,18 +311,18 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    * Potentially, murmul1 and murmul2 can collide w/ f = 1/MTBL_SZE (1/64)
    * and the complementing it, isn't necessarly better than do a rotlbit()
    */
-  # define murmul1_ ({ archul_t _m = murmul1; murmul1 != murmul2 ? _m : ~_m; })
+  # define murmul1_ M({ archul_t _m = murmul1; murmul1 != murmul2 ? _m : ~_m; })
   #else
-  # define murmul1_ ((archul_t)murmul1)
+  # define murmul1_   ((archul_t)murmul1)
   #endif
   #ifndef _USE_MM4W
   __attribute__((always_inline))
   static inline archul_t murmux3(register archul_t z, register archul_t p) {
       #if USE_MTBL
       # pragma message  ("USE_MTBL enforces murmul2 oddity by ~complement")
-      # define murmul2_ ({ archul_t _m = murmul2; _m & 1 ? _m : ~_m; })
+      # define murmul2_ M({ archul_t _m = murmul2; _m & 1 ? _m : ~_m; })
       #else
-      # define murmul2_ ((archul_t)murmul2)
+      # define murmul2_   ((archul_t)murmul2)
       #endif
       z =  p ^ ((z >> (ABx-2)) * murmul1);
       z = (z ^ ( z <<  ABx  )) * murmul2_;

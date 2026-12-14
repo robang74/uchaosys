@@ -47,7 +47,7 @@
 #ifdef _RNG_ONLY
   #define RNG_ONLY 1
   #include <sys/syscall.h>
-  #define prterr(x...)
+  #define prterr(...)
   #undef  write
   #define write(a,b,c) syscall(SYS_write,a,b,c);
   #define HEAD_SIZE 124
@@ -55,7 +55,7 @@
   #define RNG_ONLY 0
   #include <inttypes.h>
   #include "getnanos.h"
-  #define prterr(x...) fprintf(stderr, x)
+  #define prterr(...) fprintf(stderr, __VA_ARGS__)
   #define HEAD_SIZE 84 // should be mod4
 #endif
 
@@ -74,15 +74,16 @@
   #define DEBUG 0
 #endif
 #define newln1()       if(DEBUG) { putchar('\n'); fflush(stderr); }
-#define print1(fmt...) if(DEBUG) { fprintf(stderr, fmt); }
+#define print1(...)    if(DEBUG) { fprintf(stderr, __VA_ARGS__); }
 
-#define print2(fmt...) if(!argn) { fprintf(stdout, fmt); }
+#define print2(...)    if(!argn) { fprintf(stdout, __VA_ARGS__); }
 #define newln2()       if(!argn) { print2("\n"); fflush(stdout); }
 #define write4(x)      if( argn) { ssize_t w = write(1, &x, 4); }
 
-#define cntbits(_x) ({ uint8_t x = (_x); \
+#define _cntbits(_x) ({ uint8_t x = (_x); \
   ( bit(0, x) + bit(1, x) + bit(2, x) + bit(3, x) +  \
   + bit(4, x) + bit(5, x) + bit(6, x) + bit(7, x) ); })
+#define  cntbits(_x) M(_cntbits(_x))
 
 #define UNUSED __attribute__((__unused__))
 
@@ -166,7 +167,7 @@ void cpyxcpy(void *vp, uint32_t m) {
   } else {
     memcpy(vp, q, COPY_SZE);
   }
-  *(p = vp + COPY_SZE) = 0;
+  *(uint32_t *)((uint8_t *)vp + COPY_SZE) = 0UL;
 }
 
 static inline
@@ -262,7 +263,7 @@ bit64str (register uint64_t v,
   static __thread char b[65]   ;
   for (uint32_t i = 0; i < n; i++)
     b[i] = '0' + bit(n-i-1, v) ;
-  return ({ b[n] = 0; b; })    ;
+  return M({ b[n] = 0; b; })   ;
 }
 
 typedef struct {
@@ -407,7 +408,7 @@ int main(int argc, char *argv[]) {
 #endif /////////////////////////////////////////////////////////////////// #3 //
 
   do {
-    uint32_t max = (argn?:4);
+    uint32_t max = (argn?argn:4);
     uint32_t rndr[4], rndm[4];
 
     uint8_t mpage[WRITESZE];

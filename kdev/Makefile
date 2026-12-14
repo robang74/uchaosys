@@ -109,8 +109,8 @@ endef
 
 define compile
 	@printf "\nCompiling $1 ...\n"
-	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto -Wpedantic \
-	-Wl,--build-id=none -D_CMDNAME=$1 -D_RNG_ONLY $3 -Wall -Wextra
+	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto \
+	-Wl,--build-id=none -D_CMDNAME=$1 -Wall -Wextra -Wpedantic $3
 endef
 
 preptest:
@@ -120,10 +120,13 @@ prepfull:
 	@printf "\nDoing prepfull $@ ...\n\n"
 	@for i in $$(seq 1 128); do $(call preptesting,$(T)); done
 
-uchaos_tbl.h: umkaos.c uchaos_seq.h uchaos_seq.c
+umkaosh: umkaos.c uchaos_seq.h uchaos_seq.c
+	$(call compile,$@,$<,-D_MAKE_TBL -D_USE_FNCS)
+
+uchaos_tbl.h: umkaosh
 	@printf "\nPreparing $@ ...\n"
-	$(OPTS) -O2 $(CC) $< -I../usrl -s -o umkaosh -D_USE_FNCS
-	./umkaosh > uchaos_tbl.h
+	./$<  > $@
+	sha1sum $@
 
 x4cha8t: x4cha8t.c uchaos_seq.c uchaos_dev.h uchaos_tbl.h
 	$(call compile,$@,$<,) # -O3 -D_DO_QUICK -D_USE_MTBL

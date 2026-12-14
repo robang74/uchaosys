@@ -44,7 +44,7 @@
   #define collect_entropy() (void)(e = nano1rnd(e))
 #endif
 
-#ifdef _RNG_ONLY
+#ifndef _MAKE_TBL
   #define RNG_ONLY 1
   #include <sys/syscall.h>
   #define prterr(...)

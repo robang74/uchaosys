@@ -7,6 +7,8 @@
 #ifndef UCHAOS_DEV_H
 #define UCHAOS_DEV_H
 
+#define M(x) __extension__ (x)
+
 #define DRIVER_VERSION "0.7.1"
 
 /* RAF: barrier here prevents caching skew and potentially
@@ -86,9 +88,9 @@
   #define USE_RAW_CYCLES 0 // Always undefined in userland
   #define kfree free
 
-  static int min_delta = 3;
-  static int init_runs = 7;
-  static int loop_mult = 1;
+  static int32_t min_delta = 3;
+  static int32_t init_runs = 7;
+  static int32_t loop_mult = 1;
 
   extern char __executable_start;
   #define _printk (&__executable_start)
@@ -159,15 +161,15 @@
 #define ONESEC msecs_to_jiffies(1 << 10)
 #define getprmx16(w) (rot4 + (((w) & ABy) << 1))
 
-#define abs_t(t, x)    ({ t _x = (x);             (t)((_x < 0) ? -_x : _x); })
+#define abs_t(t, x)    M({ t _x = (x);             (t)((_x < 0) ? -_x : _x); })
 #ifndef min_t
-#define min_t(t, x, y) ({ t _x = (x); t _y = (y); (t)((_x < _y) ? _x : _y); })
+#define min_t(t, x, y) M({ t _x = (x); t _y = (y); (t)((_x < _y) ? _x : _y); })
 #endif
 #ifndef max_t
-#define max_t(t, x, y) ({ t _x = (x); t _y = (y); (t)((_x > _y) ? _x : _y); })
+#define max_t(t, x, y) M({ t _x = (x); t _y = (y); (t)((_x > _y) ? _x : _y); })
 #endif
-#define align_t(t, x)  ({ uintptr_t _m = sizeof(t) -1; \
-                                  (typeof(x))(((uintptr_t)(x) + _m) & ~_m); })
+#define align_t(t, x)  M({ uintptr_t _m = sizeof(t) -1; \
+                                   (typeof(x))(((uintptr_t)(x) + _m) & ~_m); })
 
 /* RAF: memory alignment everywhere!
  *
@@ -525,7 +527,7 @@ reschedule:
         if( !dff ) { hsh = knuthmx(hsh);                      goto reschedule; }
 
         // dff is jittering for the exeption manager activation
-        if( dff < min_delta + excp ) {
+        if( dff < (archul_t)min_delta + excp ) {
             excp += 4;                     // excp is accounting vs dff
 #ifdef _PROVIDE_STATS
             nexp++;
@@ -548,12 +550,14 @@ reschedule:
         // uncertanty which affects how ent is calculated but not on average
         // Instead, a trigger by "uncommon" events spawn a ca.10-12bit branch
         // and this detour apports unpredicatbility not just flat-white noise.
-        #define MAVG(x) (( tns > min_delta ) ? (x) : ~(x))
+        #define MAVG(x) (( tns > (archul_t)min_delta ) ? (x) : ~(x))
 
-        tns  = abs_t(u32, dlt - mavg)  ;
-        ent ^= MAVG(dlt)  <<      ABz  ;     // 1st derivative of time
-        ent ^= MAVG(ons)  <<     rot3  ;    // current monotonic time
-        ent  = knuthmx(ent ^ MAVG(dff));   // 2nd derivative of time
+        tns  = (u32)(dlt > (archul_t)mavg) ?
+		              (archul_t)dlt - mavg :
+					  (archul_t)mavg - dlt ;
+        ent ^= MAVG(dlt)  <<      ABz      ;     // 1st derivative of time
+        ent ^= MAVG(ons)  <<     rot3      ;    // current monotonic time
+        ent  = knuthmx(ent ^ MAVG(dff))    ;   // 2nd derivative of time
 
         b0 = ent & 0x01; b1 = ent & 0x02;
         hsh = ( hsh << (4 + (b0 ? b1 : 1)) ) + (b1 ? -hsh : hsh);

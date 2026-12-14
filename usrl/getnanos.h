@@ -12,8 +12,10 @@
 #define _1MLN_ 1000000
 #define _1BLN_ 1000000000
 
-#define get_nanos() ({ uint64_t _t=_get_nanos(); \
-                      asm volatile("" : "+g"(_t)); _t; })
+#define M(x) __extension__ (x)
+
+#define get_nanos() M({ uint64_t _t=_get_nanos(); \
+                 asm volatile("" : "+g"(_t)); _t; })
 
 __attribute__((always_inline)) inline
 static uint64_t _get_nanos(void) {

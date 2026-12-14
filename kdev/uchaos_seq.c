@@ -142,6 +142,7 @@
 #define _CLOCK_MONO CLOCK_MONOTONIC
 #endif
 
+#define M(x) __extension__ (x)
 #define ALWAYS_INLINE __attribute__((always_inline)) inline
 
 ALWAYS_INLINE static
@@ -197,8 +198,8 @@ uint32_t urnd_comb(
  * egg surprise. Finally, it is worth noting that simplicity
  * is not trivial, it is the ultimate sophistication, instead.
  */
-#define get_30ns2() ({ uint64_t _t=_get_30ns2(); \
-                    asm volatile("" : "+g"(_t)); _t; })
+#define get_30ns2() M({ uint64_t _t=_get_30ns2(); \
+                 asm volatile("" : "+g"(_t)); _t; })
 
 # define _get_30ns2_ts ts
 static struct timespec _get_30ns2_ts;
@@ -258,7 +259,7 @@ uint64_t _get_30ns2(void)  {
 // and its performance, keeping it out the generation makes
 // sense in the quest of challenging the RAM access jitter.
 #define tns2() get_30ns2() // redefinition can include vvv
-#define   sched_yield_ns() ({ sched_yield(); get_30ns2(); })
+#define   sched_yield_ns() M({ sched_yield(); get_30ns2(); })
 
 static ALWAYS_INLINE
 uint64_t nano0rnd(

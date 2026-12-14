@@ -459,7 +459,7 @@ ucfg/pkg-config: | .sync
 	@$(call print_start,"","")
 	cd ucfg && $(HOSTCC) $(EXTRA_CFLAGS) -o pkg-config main_posix.c -s -O1
 
-qemu/$(QARM): qemu/output/$(QBIN)
+qemu/$(QARM): | qemu/output/$(QBIN)
 	@$(call print_start,"","")
 	cd qemu && sh aarm64.txt
 	@$(call print_stop)
@@ -490,7 +490,7 @@ qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
 	touch $@
 	@$(call print_stop)
 
-virt/.done: qemu/output/$(QBIN)
+virt/.done: | virt/$(QBIN)
 	@$(call print_start,"","")
 	$(MAKELNX) install
 	touch $@
@@ -518,10 +518,6 @@ buildall: .sync
 # targets: qemu related ////////////////////////////////////////////////////////
 .PHONY: qemutest qemurset runqemu
 
-QEMU_FILES := virt/bzImage virt/$(QBIN)
-
-virt/initramfs.cpio.gz: $(CPIOTMP)/.done
-
 virt/$(QBIN): _buildemu
 
 virt/bzImage: _bzImage
@@ -531,14 +527,14 @@ qemurset:
 	rm -rf $(CPIOTMP)/virt $(CPIOTMP)/.done
 	$(MAKELNX) install
 
-qemutest: | $(QEMU_FILES)
+qemutest: | $(CPIOTMP)/.done virt/.done
 	@$(call print_start,"","Prepare and start a self-hosting KVM")
 	rm -rf $(CPIOTMP)/virt/
 	sh cpio.sh -c
 	cp -arf virt/ $(CPIOTMP)/
 	cd virt && $(ENV_VARS) KARGS="UCTEST=9" sh start.sh -uqm64 -M q35
 
-runqemu: | $(QEMU_FILES) $(CPIOTMP)/.done
+runqemu: | $(CPIOTMP)/.done virt/.done
 	@$(call print_start,"","Prepare and start the KVM 64MB machine")
 	cd virt && $(ENV_VARS) sh start.sh -qm64 -M q35
 

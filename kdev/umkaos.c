@@ -273,7 +273,7 @@ int main(int argc, char *argv[]) {
 #else
   uint64_t t = get_nanos(); // init the timer, first of all
 #endif
-  uint32_t i, n, r, ncycl = 1, argn = 0;
+  uint32_t n, ncycl = 1, argn = 0;
   ssize_t wn = COPY_SZE;
 
   collect_entropy(); // entc: 1,1,1 for [none],[mtbl],[mltp]
@@ -293,7 +293,7 @@ int main(int argc, char *argv[]) {
   }
   argn >>= 2;
 
-  if(umks_head && umks_head[0]) {
+  if(/*umks_head &&*/ umks_head[0]) {
 #if RNG_ONLY
 /*
  * RAF: 123,128 to weak alone but a piece of a potential fingerprint
@@ -332,10 +332,11 @@ int main(int argc, char *argv[]) {
     uint8_t *q = (uint8_t *)table;
     good_byte_t gb[256];
     uint8_t nb[7], c;
+    uint32_t i, r;
 
     // select & count the good ones
     *(uint32_t *)nb = 0;
-    for (i = 0; i < 256; i++) {
+    for (i = 0; i < 256; i++)     {
       good_byte_t *pg = &gb[i]    ;
       pg->unos  =   cntbits(i)    ;
       pg->bval  =           i     ;
@@ -451,7 +452,7 @@ int main(int argc, char *argv[]) {
 
     if(argn) {
       wn = (uintptr_t)p - (uintptr_t)mpage;
-      if(wn > 0 & wn < WRITESZE)
+      if(wn > 0 && wn < WRITESZE)
         wn = write(1, mpage, wn);
       #if RNG_ONLY
         #if USE_MTBL | USE_MLTP
@@ -469,7 +470,7 @@ int main(int argc, char *argv[]) {
     } else {
 #if RNG_ONLY // ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 #else
-      uint32_t tb[MLTP_SZE + 2], m;
+      uint32_t tb[MLTP_SZE + 2], m, i, r;
       uint8_t *w = (uint8_t *)tb;
 
       // scramble the table by sectors
@@ -492,7 +493,7 @@ int main(int argc, char *argv[]) {
       #define DEFN_STRN "\n#define "
 
       n = COPY_SZE >> 2;
-      if(umks_head) {
+      if(/* umks_head &&*/ 1) {
         cpyxcpy(mpage, m);
         print2(ARRY_TYPE COPY_VARN ARRY_OPEN);
         prntbl(mpage, 1 + n);

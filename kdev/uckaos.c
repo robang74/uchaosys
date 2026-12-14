@@ -64,5 +64,5 @@ int main(int argc, char *argv[]) {
     argn -= write(fileno(stdout), (u8 *)kbuf, MIN(argn, len));
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
   }
-  return 0; // exit() does free() et al.
+  return (n&0); // exit() does free() et al.
 }

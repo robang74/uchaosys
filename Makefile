@@ -287,7 +287,7 @@ bbox/.conf: bbox/.config
 	@$(call print_stop)
 	touch $@
 
-bbox/busybox.elf: bbox/.config | $(OUTPUT)/.done bbox/.conf
+bbox/busybox.elf: bbox/.config | bbox/.conf $(OUTPUT)/.done
 	rm -f $@
 	@$(call print_start,"","")
 	$(MAKELNX) -C bbox busybox
@@ -338,7 +338,7 @@ usrl/uchaosbox: minz/amalgamation/.done | $(OUTPUT)/.done
 	@$(call print_stop)
 	@echo
 
-uchaos: minz/amalgamation/.done usrl/uchaosbox $(LNXPATH) kdev/$(KMOD)
+uchaos: | $(LNXPATH) kdev/$(KMOD) minz/amalgamation/.done usrl/uchaosbox
 	@$(call print_start,"","")
 	@file kdev/$(KMOD) | cut -d, -f1,6-
 	@file kdev/$(KMOD) | cut -d, -f2-4
@@ -381,7 +381,7 @@ $(CPIOTMP)/.done: | bbox/busybox.elf kdev/$(KMOD) usrl/uchaosbox zcmd/uzpack
 	ln -sf busybox $(CPIOTMP)/bin/sh
 	touch $@
 
-virt/initramfs.cpio.gz: $(CPIOTMP)/.done | $(VDIR)/start.sh
+virt/initramfs.cpio.gz: | $(CPIOTMP)/.done $(VDIR)/start.sh
 	@$(call print_start,"","")
 	mkdir -p $(VDIR) &&	cd $(VDIR) && sh start.sh -U
 #	(cd $(CPIOTMP) && find . -print0 | cpio --null -ov --format=newc 2>/dev/null) | $(GZIP) -1c > $@
@@ -390,6 +390,7 @@ virt/initramfs.cpio.gz: $(CPIOTMP)/.done | $(VDIR)/start.sh
 
 install: virt/initramfs.cpio.gz | $(KIMG) qemu/output/$(QBIN)
 	@$(call print_start,"","")
+	mkdir -p $(VDIR)
 	cp -alLf $(KIMG) $(VDIR)/
 	cp -alf qemu/output/* $(VDIR)/
 	cd $(VDIR) && sh start.sh -U
@@ -422,7 +423,7 @@ realclean:
 # Remove all the hashes added, as well
 	rm -f musl/$(shell cd cnfg && command ls -1 hashes/* 2>/dev/null ||:)
 # Remove qemu binary
-	rm -f qemu/$(QBIN)
+	rm -f qemu/$(QBIN) qemu/output/$(QBIN)
 
 veryclean: realclean
 	@$(call print_start,"","Cleaning ...")
@@ -482,13 +483,16 @@ qemu_todo_4: | qemu/src/.done
 qemu_todo:
 	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
 
-qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
+make_qemu_bin:
 	@$(call print_start,"","")
 	cd qemu && rm -f output/$(QBIN) && sh make.sh
 	sh zcmd/uzpack.sh -9 qemu/output/$(QBIN) $(QBIN).uzp
 	mv -f $(QBIN).uzp qemu/output/$(QBIN)
 	touch $@
 	@$(call print_stop)
+
+qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
+	@test -e $@ || $(MAKELNX) make_qemu_bin
 
 virt/.done: | virt/$(QBIN)
 	@$(call print_start,"","")

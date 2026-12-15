@@ -87,6 +87,48 @@
 
 #define UNUSED __attribute__((__unused__))
 
+
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
+/* RAF: exit(!0) at each attempt with collisions
+  echo; for i in $(seq 1 1000); do while ./umkaosh >/dev/null;
+    do printf .; done; echo; done 2>&- | tr -dc .'\n' | tee -a dots.txt
+  echo " over"
+  cat dots.txt | tr -dc . | wc -c; cat dots.txt | wc -l
+*/
+/* RAF: 334/10334 = 3% of attempts have collisions
+  { for i in $(seq 1 10000); do
+  ./umkaosh 2>&1 >/dev/null || break;
+  done; echo $i >&2; }| wc -l
+*/
+static inline
+int find_collision(const void *buf, size_t size, const char *name)
+{
+    const uint8_t *p = (const uint8_t *)buf;
+
+    for (size_t i = 0; i < size; i++) {
+        uint32_t a = *(const uint32_t *)(p + i);
+
+        for (size_t j = i + 1; j < size; j++) {
+            uint32_t b = *(const uint32_t *)(p + j);
+
+            if (a == b || a == ~b) {
+                fprintf(stderr,
+                    "%s: %03zu:0x%08x <--> %03zu:"
+                    "{ 0x%08x, 0x%08x }\n",
+                    name, i, a, j, b, ~b);
+                return 1;
+            }
+        }
+    }
+
+    return 0;
+}
+
+
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef const uint32_t cu32_t;
@@ -406,6 +448,11 @@ int main(int argc, char *argv[]) {
     }
   } while(0);
 #endif /////////////////////////////////////////////////////////////////// #3 //
+  #define TRIES 33
+  uint8_t try = TRIES;
+  goto try_gain;
+try_gain:
+  try--;
 
   do {
     uint32_t max = (argn?argn:4);
@@ -480,11 +527,12 @@ int main(int argc, char *argv[]) {
 
       // scramble the table by sectors
       while (n--) {
+        r = rndr[n];
         m = rndm[n];
-        scramtbl((r = rndr[n]));
+        scramtbl(r);
         for(i = 1; i & 7; i++) {
-          r = rotl32(r, 20);
-          m = urnd_comb(r) ;
+          r = rotl32(r, 17) ^ m;
+          m = urnd_comb(~r) ^ r; //RAF: untrusting m before tbl is made
           scramtbl(r);
         }
       }
@@ -535,6 +583,13 @@ int main(int argc, char *argv[]) {
         tb[n++] = tb[i];
       }
       tb[n++] = 0;
+
+      int bad = 0;
+      bad |= find_collision(mpage, COPY_SZE, "COPY");
+      bad |= find_collision(table, TABLESZE, "MTBL");
+      bad |= find_collision(tb,    MLTP_SZE, "MLTP");
+      if (bad) { if(try) goto try_gain; return -1; }
+
       prntbl(tb, n);
       print2(ARRY_CLSE
         DEFN_STRN MLTP_STRN "_SZE %d"
@@ -552,8 +607,8 @@ int main(int argc, char *argv[]) {
 
       t = get_nanos(); // collecting the running time
       print2(
-        "\n//> Run time: %7.0f nS --> %.03lf mS\n",
-          (float)t, (double)t/1E6);
+        "\n//> Run time: %7.0f nS --> %.03lf mS, tries: %u\n",
+          (float)t, (double)t/1E6, TRIES-try);
       newln2();
 #endif // ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
     }

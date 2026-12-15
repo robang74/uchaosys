@@ -53,6 +53,7 @@ ldflags-y += $(LDFLAGS)"
 TARGETS := uccaos uckaos uckaox uctaos uctaox
 TARGETS += umcaos umkaos umkaox umtaos umtaox
 TARGETS += urcaos urkaos urkaox urtaos urtaox
+TARGETS += x4cha8t
 
 define list_targets
 	@printf "\nListing 'urng' targets:\n"

@@ -213,7 +213,7 @@ int main(int argc, char *argv[])
     //RAF: init the entropy collector system, just calling the nS time reading
     collect_entropy();                                                          // init
 
-    size_t argn = headprt_n_getsize(argc, argv);
+    size_t argn = headprt_n_getsize(argc, argv, 0);
 
     #define NENTS 4
     _Static_assert(sizeof(key) >= sizeof(archul_t) * NENTS,

@@ -117,24 +117,28 @@ _Static_assert(sizeof(ucks_head) == HEAD_SZE,
   "ucks_head[] size should be equal to COPY_SZE (128)");
 
 STATIC_FUNC_H
-size_t headprt_n_getsize(int argc, char **argv) 
+size_t headprt_n_getsize(int argc, char **argv, uint8_t nmax)
 {
   size_t argn;
 
   argn = write(2, ucks_head, sizeof(ucks_head));
   argn = 0;
 
+# define bits_size_t ((uint8_t)(sizeof(size_t) * 8))
+  if (!nmax || nmax > bits_size_t-1)
+    nmax = bits_size_t-1;
   if(argc & 2) {
     argn = atol(argv[1]);
     if(argn < 4) argn = 4;
     if(argn < 64) {
-      if(argn > 31) {
-        argn  = 1ULL << 31;
+      if(argn > nmax) {
+        argn  = 1ULL << nmax;
       } else {
         argn  = 1ULL << argn;
       }
     }
   }
+# undef bits_size_t
 
   return argn;
 }

@@ -32,7 +32,11 @@
 #endif
 
 #ifndef BUF_SIZE
-#define BUF_SIZE 4096
+# ifdef MAX_INPUT_SIZE
+#  define BUF_SIZE MAX_INPUT_SIZE
+# else
+#  define BUF_SIZE 4096
+# endif
 #endif
 
 #define ALGNED16 __attribute__((aligned(16)))

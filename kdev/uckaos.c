@@ -33,36 +33,27 @@ uint8_t ucks_head[] = {
   "\n \0\0\0"
 };
 
+#include "uchaos_lib.h"
+
 int main(int argc, char *argv[]) {
   archul_t ebuf[EBUF_ITEMS];
-  size_t n, argn, len = sizeof(ebuf);
+  size_t argn, len = sizeof(ebuf);
 
-  n = write(2, ucks_head, sizeof(ucks_head));
-  // for-loop is optimised for 32bit
-  if(argc & 2) {
-    argn = atol(argv[1]);
-    if(argn < 4) argn = 4;
-    if(argn < 64) {
-      if(argn > 31) {
-        argn  = 1ULL << 31;
-      } else {
-        argn  = 1ULL << argn;
-      }
-    }
-  } else return 0;
+  argn = headprt_n_getsize(argc, argv, 0);
+  if(!argn) return 0;
 
   __init4_djb2tum(ebuf, EBUF_ITEMS);
-  n = write(2, "\n", 1);
   if(!kbuf || !argn) {
-    n = write(fileno(stdout), (u8 *)ebuf, len);
-    return argn ? -1 : 0;
+    len = write(fileno(stdout), (u8 *)ebuf, len);
+    return -(!!argn);
   }
 
-  while(argn > 0) {
-    #define MIN(a,b) ((a > b) ? b : a)
-    len   = _unprotected_interuptible_kbuf_fill(MAX_INPUT_SIZE);
-    argn -= write(fileno(stdout), (u8 *)kbuf, MIN(argn, len));
+  while(argn) {
+    len   = _unprotected_interuptible_kbuf_fill(BUF_SIZE);
+    len   = min_t(size_t, argn, len);
+    argn -= write(fileno(stdout), (u8 *)kbuf, len);
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
   }
-  return (n&0); // exit() does free() et al.
+
+  return 0; // exit() does free() et al.
 }

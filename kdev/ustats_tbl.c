@@ -12,7 +12,7 @@
 
  * multi:
  
-    dots() { for i in $(seq 1 1024); do ../umkaosh > uchaos_tbl.h && \
+    dots() { for i in $(seq 1 128); do ../umkaosh > uchaos_tbl.h && \
       gcc stbl.c -g0 -s -O2 -o stbl && ./stbl; done | grep Col >>l.txt; }
  
     for i in $(seq 1 8); do mkdir -p t$i; cp ustats_tbl.c t$i/stbl.c; \
@@ -36,26 +36,29 @@ struct stats_entry {
     uint32_t tot;
 };
 
+#define TBL_NAME copy     // copy     mltp     mtbl
+#define TBL_SIZE COPY_SZE // COPY_SZE MLTP_SZE MTBL_SZE
+
 int main(int argc, char *argv[])
 {
     uint32_t matches = 0;
-    uint8_t *p = (uint8_t *)copy;
     uint64_t txor = 2166136261ULL;
-    struct stats_entry tbl[COPY_SZE] = {0};
+    const uint8_t *p = (const uint8_t *)TBL_NAME;
+    struct stats_entry tbl[TBL_SIZE] = {0};
 
 #if 0
-    for (uint32_t i = 0; i < COPY_SZE; i+=4) {
+    for (uint32_t i = 0; i < TBL_SIZE; i+=4) {
        uint64_t v = *(const uint32_t *)(p + i);
        txor = (txor ^ v) * 2654435761ULL;
     }
 #else
-    txor = chacha20_hash64(copy, COPY_SZE, txor);
+    txor = chacha20_hash64(copy, TBL_SIZE, txor);
 #endif
 
-    for (uint32_t i = 0; i < COPY_SZE; i++) {
+    for (uint32_t i = 0; i < TBL_SIZE; i++) {
         tbl[i].idx = i;
         tbl[i].val = *(const uint32_t *)(p + i);
-        for (uint32_t j = i + 1; j < COPY_SZE; j++) {
+        for (uint32_t j = i + 1; j < TBL_SIZE; j++) {
             uint32_t other = *(const uint32_t *)(p + j);
             uint8_t found = 0;
             if (tbl[i].val == other) {
@@ -78,12 +81,12 @@ int main(int argc, char *argv[])
 
     fprintf(stdout, "\nCollisions: %3u (%s), xor: 0x%016lx, ref: %s\n",
       matches, matches ? "some" : "none", txor, argc > 1 ? argv[1] : "(none)");
-    for (uint32_t k = 0; k < COPY_SZE; k++) {
+    for (uint32_t k = 0; k < TBL_SIZE; k++) {
         if (tbl[k].tot != 0) {
           fprintf(stdout, "\t%3u: %3u + %3u = %3u, val: 0x%08x\n",
             tbl[k].idx, tbl[k].cln, tbl[k].ccl, tbl[k].tot, tbl[k].val);
         }
     }
     fprintf(stdout, "\n");
-    return 0;
+    return !!matches;
 }

@@ -254,12 +254,12 @@ void scramtbl(register uint32_t r) {
   }
 }
 
-#define prt08x(s,m) fprintf(stdout, "%s0x%08x, ", s, m)
+#define prt08x(s,m) fprintf(stdout, "%s 0x%08x,", s, m)
 static inline
 void prntbl(const void *vp, uint32_t sze) {
   int i = 0;
   for (cu32_t *tb = vp; sze--; tb++)
-    prt08x((i++ & 3)?"":"\n  ", *tb);
+    prt08x((i++ & 3)?"":"\n ", *tb);
 }
 
 static inline

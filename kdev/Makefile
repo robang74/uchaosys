@@ -108,9 +108,13 @@ define preptesting
        $(GRP) FAIL && exit 1 ||:
 endef
 
+ifeq ($(ASAN),1)
+	ASAN := -fsanitize=address -g -fno-omit-frame-pointer
+endif
+
 define compile
 	@printf "\nCompiling $1 ...\n"
-	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto \
+	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto $(ASAN) \
 	-Wl,--build-id=none -D_CMDNAME=$1 -Wall -Wextra -Wpedantic $3
 endef
 
@@ -125,9 +129,14 @@ umkaosh: umkaos.c uchaos_seq.h uchaos_seq.c
 	$(call compile,$@,$<,-D_MAKE_TBL -D_USE_FNCS)
 
 uchaos_tbl.h: umkaosh
-	@printf "\nPreparing $@ ...\n"
+	@printf "\nPreparing $@ ...\n\n"
 	./$<  > $@
 	sha1sum $@
+
+asantest:
+	ASAN=1 make clean urng
+	@printf "\nExecuting $@ runs ...\n\n"
+	for i in $$(ls -1 u??ao?); do ./$$i 24 >/dev/null || break; done
 
 x4cha8t: x4cha8t.c uchaos_seq.c uchaos_dev.h uchaos_tbl.h
 	$(call compile,$@,$<,) # -O3 -D_DO_QUICK -D_USE_MTBL

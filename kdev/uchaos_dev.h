@@ -393,13 +393,17 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
   #endif /* _USE_MM4H */
 #endif
 
+#ifdef _USE_EXTRN_SEED
+# define _SKIP_TSMEM_SEED
+#endif
+
 #ifdef _SKIP_TSMEM_SEED
-#define USE_TSMEM_SEED 0
-#define ts_kbufptr     kbufptr
+# define USE_TSMEM_SEED 0
+# define ts_kbufptr     kbufptr
 #else
-#define USE_TSMEM_SEED 1
-#define ts_kbufptr kts.kbufptr
-#include "uchaos_mem.h"
+# define USE_TSMEM_SEED 1
+# define ts_kbufptr kts.kbufptr
+# include "uchaos_mem.h"
 #endif
 
 /*
@@ -631,6 +635,12 @@ static inline ssize_t _unprotected_interuptible_kbuf_fill(size_t len) {
  * threads to elaborate a file long enough to make the multithreading
  * setup O(1) negligible compared with the elaboration time O(size/N).
  */
+#ifdef  _USE_EXTRN_SEED //RAF, TODO: this part should be simplified!!!
+static /* __thread */
+#define  __djb2_seed_set(_x) do { __djb2_seed = _x; } while(0)
+uint64_t __djb2_seed = 14695981039346656037ULL,
+  *__init4_djb2tum_extern_pseed = &__djb2_seed;
+#endif
 static inline int __init4_djb2tum(archul_t *ebuf, int nents) {
 #ifdef _USE_EXTRN_SEED
     archul_t *pseed = __init4_djb2tum_extern_pseed;

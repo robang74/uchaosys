@@ -78,127 +78,25 @@
       no anomalies in 332 test result(s)
  *
  */
-#define _POSIX_C_SOURCE 200809L
-
-/* Platform register/word-width selection (8 bytes on 64-bit, 4 bytes on 32-bit) */
-#if   defined(__LP64__)   || defined(_LP64) \
-   || defined(__x86_64__) || defined(__aarch64__) \
-   || (defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 8)
-# define PLATFORM_64BIT 1
-# define ALGNED    __attribute__((aligned(8)))
-#elif defined(__ILP32__)  || defined(_ILP32) \
-   || defined(__i386__)   || defined(__arm__) \
-   || (defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4)
-# define PLATFORM_64BIT 0
-# define ALGNED    __attribute__((aligned(4)))
-#else
-# error "Unsupported platform word width: expected 32-bit or 64-bit"
-#endif
-
-#include <stdint.h>
-#include <stddef.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <stdio.h>
-#include <stdlib.h>
-
-#ifndef BUF_SIZE
-#define BUF_SIZE    4096
-#endif
-
-#define  SEED_BYTES    8 // RAF: fixed
-#define   KEY_BYTES   32 // RAF: fixed
-#define BLOCK_BYTES   64 // RAF: fixed
-
-_Static_assert(SEED_BYTES >= 4 && SEED_BYTES <= 32,
-               "SEED_BYTES out of supported range");
-_Static_assert((SEED_BYTES & (SEED_BYTES - 1)) == 0,
-               "SEED_BYTES must be a power of two");
-_Static_assert(BUF_SIZE >= 1 && BUF_SIZE <= 65536,
-               "BUF_SIZE out of supported range");
-_Static_assert(
-    (BUF_SIZE >= SEED_BYTES) ||
-    (SEED_BYTES % BUF_SIZE == 0 &&
-     ((SEED_BYTES / BUF_SIZE) & ((SEED_BYTES / BUF_SIZE) - 1)) == 0),
-    "For contraction, SEED_BYTES must be a power-of-two multiple of BUF_SIZE");
-
 /* ************************************************************************** */
-
-#define _USE_EXTRN_SEED
-static uint64_t __djb2_seed = 14695981039346656037ULL,
-    *__init4_djb2tum_extern_pseed = &__djb2_seed;
 
 #define _USE_FNCS
 #undef  _USE_MM4W
 #include <sys/mman.h>
-#ifndef MAP_ANONYMOUS // RAF: TODO
+
+/* RAF: TODO
+#ifndef MAP_ANONYMOUS
 # define _SKIP_TSMEM_SEED
 #endif
+*/
+
+#define _USE_EXTRN_SEED
 #include "uchaos_dev.h"
 # undef  VERSION
+
 #include "uchaos_seq.c"
 #define collect_entropy() urnd_eclt()
 #undef _USE_FNCS // RAF: comment this for quality, or leave it for speed
-
-/* ************************************************************************** */
-
-#if 0
-static ssize_t read_full(int fd, void *buf, size_t len)
-{
-    uint8_t *p = buf;
-    size_t rem = len;
-
-    while (rem > 0) {
-        ssize_t n = read(fd, p, rem);
-        if (n > (KEY_BYTES * 4))
-            return n;
-        if (n > 0) {
-            p += (size_t)n;
-            rem -= (size_t)n;
-        } else if (n == 0) {
-            if (rem != len)
-                errno = EPIPE;
-            return len-rem;
-        } else if (errno != EINTR) {
-            return -1;
-        }
-    }
-
-    return len-rem;
-}
-#endif
-
-static int write_full(int fd, const void *buf, size_t len)
-{
-    const uint8_t *p = buf;
-    size_t rem = len;
-
-    while (rem > 0) {
-        ssize_t n = write(fd, p, rem);
-        if (n > 0) {
-            p += (size_t)n;
-            rem -= (size_t)n;
-        } else if (n == 0) {
-            errno = EIO;
-            return -1;
-        } else if (errno != EINTR) {
-            return -1;
-        }
-    }
-    return 0;
-}
-
-static ALWAYS_INLINE
-void secure_wipe(void *v, size_t n)
-{
-    volatile uint8_t *p = (volatile uint8_t *)v;
-    while (n--) *p++ = 0;
-}
-
-/* ************************************************************************** */
-
-#include "chacha20.c"
 
 #if 0 //RAF: sha1sum test during make
 #ifndef _CMDNAME
@@ -214,8 +112,13 @@ uint8_t ucks_head[] = {
   "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
   "\n//> Executing uChaoSys::" CMDNAME " " VERSION
   "\n//> Use RNG w/arg for N or 2^n bytes.\n"
-  "\n \0\0\0"
+  "\n \0\0"
 };
+
+#include "uchaos_lib.h"
+#include "chacha20.c"
+
+/* ************************************************************************** */
 
 #if 0 //RAF
 #define _rotl32(_w, _n) (_w)
@@ -226,10 +129,6 @@ uint8_t ucks_head[] = {
 #define _rotl32 rotl32
 #define _rotl64 rotl64
 #endif
-
-#define v32p(_b,_n) (*(uint32_t *)&((_b)[_n]))
-#define _secure_wipe_b(_b) secure_wipe(_b, sizeof(_b))
-#define _secure_wipe_v(_v) secure_wipe((void *)&_v, sizeof(_v))
 
 #ifdef _DO_QUICK
 # define _USE_MCPY
@@ -293,7 +192,9 @@ void xoring_initkey(uint8_t *ks, uint8_t *key)
 #endif
 }
 
-int main(void)
+/* ************************************************************************** */
+
+int main(int argc, char *argv[])
 {
     /*
     * RAF: the ChaCha20 CSPRNG is kept feeded of entropy by uChaos functions.
@@ -312,7 +213,7 @@ int main(void)
     //RAF: init the entropy collector system, just calling the nS time reading
     collect_entropy();                                                          // init
 
-    noob = write(2, ucks_head, sizeof(ucks_head));
+    size_t argn = headprt_n_getsize(argc, argv);
 
     #define NENTS 4
     _Static_assert(sizeof(key) >= sizeof(archul_t) * NENTS,
@@ -326,7 +227,7 @@ int main(void)
     //RAF: the first call init, the second observes the delay between the twos
     collect_entropy();                                                          // +ent
 
-    while (true)
+    while (argn)
     {
         size_t towrite;
         _Static_assert(BUF_SIZE % BLOCK_BYTES == 0,
@@ -354,11 +255,14 @@ int main(void)
             __atomic_thread_fence(__ATOMIC_SEQ_CST);
         }
     //RAF: side channeling can leak the writing pause, not the entropy injection
-        if (write_full(STDOUT_FILENO, out, towrite) < 0) {                      // outp
+       towrite = min_t(size_t, argn, towrite);
+        if (write_full(STDOUT_FILENO, out, towrite) < 0)                        // outp
+        {
             perror("ERR> write stdout");
             status = EXIT_FAILURE;
             goto ending;
         }
+        argn -= towrite;
     }
 
 ending:

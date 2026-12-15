@@ -7,8 +7,21 @@
 #ifndef _CHACHA20_C
 #define _CHACHA20_C
 
-#define ALWAYS_INLINE __attribute__((always_inline)) inline
-#define ALGNED16 __attribute__((aligned(16)))
+#define  SEED_BYTES    8 // RAF: fixed
+#define   KEY_BYTES   32 // RAF: fixed
+#define BLOCK_BYTES   64 // RAF: fixed
+
+_Static_assert(SEED_BYTES >= 4 && SEED_BYTES <= 32,
+               "SEED_BYTES out of supported range");
+_Static_assert((SEED_BYTES & (SEED_BYTES - 1)) == 0,
+               "SEED_BYTES must be a power of two");
+_Static_assert(BUF_SIZE >= 1 && BUF_SIZE <= 65536,
+               "BUF_SIZE out of supported range");
+_Static_assert(
+    (BUF_SIZE >= SEED_BYTES) ||
+    (SEED_BYTES % BUF_SIZE == 0 &&
+     ((SEED_BYTES / BUF_SIZE) & ((SEED_BYTES / BUF_SIZE) - 1)) == 0),
+    "For contraction, SEED_BYTES must be a power-of-two multiple of BUF_SIZE");
 
 static ALWAYS_INLINE
 uint32_t load32_le(const uint8_t *p)

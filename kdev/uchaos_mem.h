@@ -65,6 +65,7 @@ static void kbufptr_zfree(void *kbufptr) {
 #define _IM7(a) IM7(a)
 #endif
 
+#if USE_TSMEM_SEED
 static void *kts_mempages_zalloc(void) {
   if( !kts.kbufptr ) {
     kts.kbuf_pages_order = get_order(MAX_INPUT_SIZE);
@@ -74,6 +75,7 @@ static void *kts_mempages_zalloc(void) {
   }
   return kts.kbufptr;
 }
+#endif //USE_TSMEM_SEED
 
 /*
  * RATIONALE: tail-slayer style DRAM channel hedging for RAM read tail latency
@@ -111,6 +113,7 @@ static void *kts_mempages_zalloc(void) {
   #endif
 #endif
 
+#if USE_TSMEM_SEED
 static u64 kbufptr_mseed(u64 t) {
   register unsigned i;
   register archul_t w = TS_N_ADDVAL;
@@ -149,5 +152,6 @@ static u64 kbufptr_mseed(u64 t) {
 #endif
   return w * TS_N_MULVAL;
 }
+#endif //USE_TSMEM_SEED
 
 #endif /* UCHAOS_MEM_H */

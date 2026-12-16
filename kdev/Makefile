@@ -114,8 +114,8 @@ endif
 
 define compile
 	@printf "\nCompiling $1 ...\n"
-	$(OPTS) $(CC) -O2 $2 -I../usrl -s -o $1 -no-pie -flto $(ASAN) \
-	-Wl,--build-id=none -D_CMDNAME=$1 -Wall -Wextra -Wpedantic $3
+	$(OPTS) $(CC) -O2 -s $2 -I../usrl -Wall -Wextra -Wpedantic \
+	  -flto -Wl,--build-id=none -D_CMDNAME=$1 $3 $(ASAN) -o $1
 endef
 
 preptest:

@@ -9,7 +9,7 @@
 
 #define M(x) __extension__ (x)
 
-#define DRIVER_VERSION "0.7.1"
+#define DRIVER_VERSION "0.7.2"
 
 /* RAF: barrier here prevents caching skew and potentially
  * pathological concentration by arbitrary cache reordering.

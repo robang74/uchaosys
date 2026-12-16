@@ -38,7 +38,7 @@ uint8_t msg_header[] = {
 
 int main(int argc, char *argv[]) {
   archul_t ebuf[EBUF_ITEMS];
-  size_t len = sizeof(ebuf);
+  uint32_t len = sizeof(ebuf);
 
   len64_t x = headprt_n_getsize(argc, argv, 0);
   uint32_t argn = x.v.argn ? x.v.argn : x.u64 ;
@@ -52,11 +52,12 @@ int main(int argc, char *argv[]) {
   }
 
   if (0) fprintf(stderr, ">>> argn: %lu\n", x.u64);
-  while (x.v.ncyl--) {
-    while(argn) {
-      len   = _unprotected_interuptible_kbuf_fill(BUF_SIZE);
-      len   = min_t(size_t, argn, len);
-      argn -= write(fileno(stdout), (u8 *)kbuf, len);
+
+  while(x.v.ncyl--) {
+    for (uint32_t n = argn; n;) {
+      len  = _unprotected_interuptible_kbuf_fill(BUF_SIZE);
+      len  = min_t(uint32_t, n, len);
+      n   -= write(fileno(stdout), (u8 *)kbuf, len);
       __atomic_thread_fence(__ATOMIC_SEQ_CST);
     }
   }

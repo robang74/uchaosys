@@ -234,11 +234,10 @@ int main(int argc, char *argv[])
     //RAF: the first call init, the second observes the delay between the twos
     collect_entropy();                                                          // +ent
 
-    while(x.v.ncyl--) while (argn)
-    {
-        size_t towrite;
-
-        for(towrite = 0; towrite < BUF_SIZE; towrite += BLOCK_BYTES)
+    while(x.v.ncyl--) {
+      for (uint32_t n = argn; n;) {
+        uint32_t towrite = 0;
+        for(; towrite < BUF_SIZE; towrite += BLOCK_BYTES)
         {
     //RAF: use the last nS timestamp as ChaCha20 counter, while {ks,noob} is set
             t_ns = _get_30ns2_time();
@@ -260,14 +259,15 @@ int main(int argc, char *argv[])
             __atomic_thread_fence(__ATOMIC_SEQ_CST);
         }
     //RAF: side channeling can leak the writing pause, not the entropy injection
-       towrite = min_t(size_t, argn, towrite);
+        towrite = min_t(uint32_t, argn, towrite);
         if (write_full(STDOUT_FILENO, out, towrite) < 0)                        // outp
         {
             perror("ERR> write stdout");
             status = EXIT_FAILURE;
             goto ending;
         }
-        argn -= towrite;
+        n -= towrite;
+      }
     }
 
 ending:

@@ -108,21 +108,22 @@ Commands to execute in `uchaosys/kdev` folder:
 ```sh
 biname="umkaos32"
 
-CFLAGS="-s -O1 -Wno-format-extra-args -I../usrl -D_USE_FNCS"
-CFLAGS="$CFLAGS -flto -falign-functions=32 -g0 -D_RNG_ONLY"
+CFLAGS="-s -O2 -Wno-format-extra-args -I../usrl -D_USE_FNCS -D_USE_MLTP"
+CFLAGS="$CFLAGS -flto -falign-functions=32 -g0 -D_RNG_ONLY -fstack-protector"
 CFLAGS="$CFLAGS -ffunction-sections -fdata-sections -Wl,--gc-sections"
+CFLAGS="$CFLAGS -fno-asynchronous-unwind-tables -fno-unwind-tables"
 
 CFLAGS32="-m32 -march=i486 -mtune=generic -mno-avx -mno-sse"
 CFLAGS32="$CFLAGS32 -mno-sse2 -mno-sse3 -mno-avx2 -fno-ident"
 CFLAGS32="$CFLAGS32 -Qn -Wl,--build-id=none -static"
 
-strp() {
-  strip --strip-all --remove-section=.comment --remove-section=.note $@
-}
-
+rm -f $biname
 devc="-u $(id -u):$(id -g) -v .:/src -w /src alpine-i386-dev"
-docker run --rm $devc /bin/sh -c "cc $CFLAGS -D_USE_MLTP \
-  $CFLAGS32 umkaos.c -no-pie -o $biname && chown 1000:1000 $biname"
+ docker run --rm $devc /bin/sh -c "cc $CFLAGS $CFLAGS32 umkaos.c \
+   -o $biname && chown 1000:1000 $biname && strip --strip-all \
+    --remove-section=.comment --remove-section=.note \
+    --remove-section=.note.gnu.property $biname"
+strings $biname
 ```
 
 Basic tests:
@@ -134,7 +135,6 @@ echo "Are there plain-sight text strings?"
 strings $biname | grep robang74 || echo "NO"
 echo
 file $biname | sed -e "s/386,/&\\n/"
-strp $biname
 size $biname
 ./umkaos32
 ```
@@ -147,16 +147,16 @@ NO
 Are there plain-sight text strings?
 NO
 
-umkaos32: ELF 32-bit LSB executable, Intel 80386,
- version 1 (SYSV), statically linked, stripped
+umkaos32: ELF 32-bit LSB pie executable, Intel 80386,
+ version 1 (SYSV), static-pie linked, stripped
    text	   data	    bss	    dec	    hex	filename
-   5623	    320	    428	   6371	   18e3	umkaos32
+   5702	    476	    428	   6606	   19ce	umkaos32
 
 /*
  * (C) 2026, github::@robang74, GPLv2
  */
-//> Executing uChaoSys::umkaos v0.4.2
-//> Use w/arg N for 2^N bytes dataout
+//> Executing uChaoSys::uchaos v0.4.4
+//> Use RNG w/arg for N or 2^n bytes.
 ```
 
 To build many variants:

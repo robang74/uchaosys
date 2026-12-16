@@ -142,6 +142,12 @@
 #define _CLOCK_MONO CLOCK_MONOTONIC
 #endif
 
+#ifdef _B_ERRVRB
+# define ERROR 1
+#else
+# define ERROR 0
+#endif
+
 /* ************************************************************************** */
 
 ALWAYS_INLINE static
@@ -226,8 +232,8 @@ uint64_t _get_30ns2(void)  {
   // from a right shift, as long as there is some entropy
   // leaking by the LSB timings. Otherwise, deterministic.
   if(clock_gettime(_CLOCK_MONO, &ts)) {
-    perror("clock_gettime() failure");
-    exit(-1);
+    if(ERROR) perror("clock_gettime() failure");
+    exit(-4);
   }
   // RAF: 2^30 -1BLN = 74M, but +2 bits & setdata()
   // cannot influence the nanornd() 0-init anymore.

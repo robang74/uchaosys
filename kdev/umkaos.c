@@ -75,7 +75,6 @@
   #include <inttypes.h>
   #define prterr(...) fprintf(stderr, __VA_ARGS__)
   #define HEAD_SIZE 84 // should be mod4
-
   static char  _buf[BUF_SIZE] = {0};
   static char *_ptr = _buf;
   #undef write
@@ -92,7 +91,6 @@
   #define _avalen (BUF_SIZE - _buflen)
   #define _fprintf(f,...) MM_( _ptr += snprintf(_ptr, _avalen, __VA_ARGS__) )
   #define _buf_write() _write(1, _buf, _buflen)
-
 #endif
 
 #define MTBL_STRN "MTBL"

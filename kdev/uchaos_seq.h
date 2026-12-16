@@ -72,6 +72,8 @@
   #define TABLESZE 64
 #endif
 
+#include "uchaos_lib.h"
+
 #ifdef UCHAOS_SEQ_C
 __attribute__((aligned(4)))
 __thread uint8_t table[TABLESZE + 4];
@@ -79,19 +81,6 @@ __thread uint8_t table[TABLESZE + 4];
 extern
 __thread uint8_t table[];
 #endif
-
-static inline
-__attribute__((always_inline))
-uint32_t rotl32(uint32_t x, uint8_t n) {
-  n &= 31; return (x << n) | (x >> (32-n));
-}
-#define rotl5(x) rotl32(x, 5)
-
-static inline
-__attribute__((always_inline))
-uint64_t rotl64(uint64_t x, uint8_t n) {
-  n &= 63; return (x << n) | (x >> (64-n));
-}
 
 #ifdef _USE_FNCS //////////////////////////////////////////////////////////
 #define USE_FNCS 1

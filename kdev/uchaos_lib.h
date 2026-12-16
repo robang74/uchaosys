@@ -6,8 +6,11 @@
 #ifndef _UCHAOS_LIB_H
 #define _UCHAOS_LIB_H
 
+#define _GNU_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
+#ifdef __KERNEL__
+#else
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -15,6 +18,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#endif
 
 #if   defined(__LP64__)   || defined(_LP64) \
    || defined(__x86_64__) || defined(__aarch64__) \
@@ -38,6 +42,10 @@
 # define LEN64_BIG_ENDIAN 0 // x86
 #endif
 
+#ifndef  PAGE_SIZE
+# define PAGE_SIZE sysconf(_SC_PAGESIZE)
+#endif
+
 #ifndef  BUF_SIZE
 # define BUF_SIZE 4096 // a memory page standard size
 #endif
@@ -45,6 +53,8 @@
 #ifndef  BLK_SIZE
 # define BLK_SIZE 512 // a I/O disk block standard size
 #endif
+
+#define UNUSED __attribute__((__unused__))
 
 #define ALGNED16 __attribute__((aligned(16)))
 
@@ -56,7 +66,44 @@
 #define STATIC_FUNC_H
 #endif
 
+#undef M_
+#undef abs_t
+#undef min_t
+#undef max_t
+#undef align_t
+
+#define M_(x) __extension__ (x)
+
+#define   abs_t(t, x   ) M_({ t _x = (x);             (t)((_x <  0) ?-_x:_x); })
+#define   min_t(t, x, y) M_({ t _x = (x); t _y = (y); (t)((_x < _y) ? _x:_y); })
+#define   max_t(t, x, y) M_({ t _x = (x); t _y = (y); (t)((_x > _y) ? _x:_y); })
+#define align_t(t, x   ) M_({ uintptr_t _m = sizeof(t) -1; \
+                                    (typeof(x))(((uintptr_t)(x) + _m) & ~_m); })
+
+#define _v32p(_b,_n) (*(uint32_t *)&((_b)[_n]))
+#define _secure_wipe_b(_b) secure_wipe(_b, sizeof(_b))
+#define _secure_wipe_v(_v) secure_wipe((void *)&_v, sizeof(_v))
+
 /* ************************************************************************** */
+
+static ALWAYS_INLINE
+uint64_t rotl64(uint64_t x, uint8_t n) {
+  n &= 63 ;
+  return n? ((x << n)|(x >> (64-n))) :x;
+}
+
+static ALWAYS_INLINE
+uint32_t rotl32(uint32_t x, uint8_t n) {
+  n &= 31 ;
+  return n? ((x << n)|(x >> (32-n))) :x;
+}
+
+#define rotl5(x) rotl32(x, 5)
+
+/* ************************************************************************** */
+
+#ifdef __KERNEL__
+#else
 
 STATIC_FUNC_H
 ssize_t read_full(int fd, void *buf, size_t max, size_t min)
@@ -116,7 +163,13 @@ void secure_wipe(void *v, size_t n)
   while (n--) *p++ = 0;
 }
 
+#endif //__KERNEL__
+#endif //_UCHAOS_LIB_H
+
+
 /* ************************************************************************** */
+
+#ifdef MSG_HEADER
 
 #ifndef COPY_SZE
 #define HEAD_SZE 128
@@ -124,9 +177,9 @@ void secure_wipe(void *v, size_t n)
 #define HEAD_SZE COPY_SZE
 #endif
 
-_Static_assert(sizeof(ucks_head) == HEAD_SZE
-            || sizeof(ucks_head) == HEAD_SZE + 4,
-  "ucks_head[] size should be equal to COPY_SZE (128)");
+_Static_assert(sizeof(MSG_HEADER) == HEAD_SZE
+            || sizeof(MSG_HEADER) == HEAD_SZE + 4,
+  "MSG_HEADER size should be equal to COPY_SZE (128)");
 
 typedef struct {
     uint64_t u64;
@@ -179,16 +232,13 @@ len64_t headprt_n_getsize(int argc, char **argv, uint8_t nmax)
   x.v.argn = argn;
   x.v.ncyl = ncyl;
 
-  if (prnt) nmax = write(2, ucks_head, sizeof(ucks_head));
+  if (prnt) nmax = write(2, MSG_HEADER, sizeof(MSG_HEADER));
   if (0) fprintf(stderr, ">>> argn: %lu = %u x %u\n",
                           x.u64, x.v.argn, x.v.ncyl);
   return x;
 }
 
+#endif //MSG_HEADER
+
 /* ************************************************************************** */
 
-#define _v32p(_b,_n) (*(uint32_t *)&((_b)[_n]))
-#define _secure_wipe_b(_b) secure_wipe(_b, sizeof(_b))
-#define _secure_wipe_v(_v) secure_wipe((void *)&_v, sizeof(_v))
-
-#endif //_UCHAOS_LIB_H

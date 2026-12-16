@@ -6,10 +6,18 @@
 
 #ifndef UCHAOS_DEV_H
 #define UCHAOS_DEV_H
+/*
+#undef M_
+#undef abs_t
+#undef min_t
+#undef max_t
+#undef align_t
 
-#define M(x) __extension__ (x)
-
+#define M_(x) __extension__ (x)
+*/
 #define DRIVER_VERSION "0.7.2"
+
+#include "uchaos_lib.h"
 
 /* RAF: barrier here prevents caching skew and potentially
  * pathological concentration by arbitrary cache reordering.
@@ -161,16 +169,13 @@
 #define ONESEC msecs_to_jiffies(1 << 10)
 #define getprmx16(w) (rot4 + (((w) & ABy) << 1))
 
-#define abs_t(t, x)    M({ t _x = (x);             (t)((_x < 0) ? -_x : _x); })
-#ifndef min_t
-#define min_t(t, x, y) M({ t _x = (x); t _y = (y); (t)((_x < _y) ? _x : _y); })
-#endif
-#ifndef max_t
-#define max_t(t, x, y) M({ t _x = (x); t _y = (y); (t)((_x > _y) ? _x : _y); })
-#endif
-#define align_t(t, x)  M({ uintptr_t _m = sizeof(t) -1; \
-                                   (typeof(x))(((uintptr_t)(x) + _m) & ~_m); })
-
+/*
+#define   abs_t(t, x   ) M_({ t _x = (x);             (t)((_x <  0) ?-_x:_x); })
+#define   min_t(t, x, y) M_({ t _x = (x); t _y = (y); (t)((_x < _y) ? _x:_y); })
+#define   max_t(t, x, y) M_({ t _x = (x); t _y = (y); (t)((_x > _y) ? _x:_y); })
+#define align_t(t, x   ) M_({ uintptr_t _m = sizeof(t) -1; \
+                                    (typeof(x))(((uintptr_t)(x) + _m) & ~_m); })
+*/
 /* RAF: memory alignment everywhere!
  *
  * Memory alignment prevents jittering in accessing it. Which is good for
@@ -311,7 +316,7 @@ static inline archul_t rotlbit(register archul_t n, u8 c) {
    * Potentially, murmul1 and murmul2 can collide w/ f = 1/MTBL_SZE (1/64)
    * and the complementing it, isn't necessarly better than do a rotlbit()
    */
-  # define murmul1_ M({ archul_t _m = murmul1; murmul1 != murmul2 ? _m : ~_m; })
+  # define murmul1_ M_({ archul_t _m = murmul1; murmul1 != murmul2 ? _m : ~_m; })
   #else
   # define murmul1_   ((archul_t)murmul1)
   #endif

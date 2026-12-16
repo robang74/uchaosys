@@ -69,21 +69,28 @@
 #define COPY_VARN "copy"
 
 #ifdef _DO_DEBUG
-  #define DEBUG 1
+# define ERROR 1
+# define DEBUG 1
 #else
-  #define DEBUG 0
+# define DEBUG 0
 #endif
-#define newln1()       if(DEBUG) { putchar('\n'); fflush(stderr); }
-#define print1(...)    if(DEBUG) { fprintf(stderr, __VA_ARGS__); }
+#ifdef _B_ERRVRB
+# define ERROR 1
+#else
+# define ERROR 0
+#endif
 
-#define print2(...)    if(!argn) { fprintf(stdout, __VA_ARGS__); }
-#define newln2()       if(!argn) { print2("\n"); fflush(stdout); }
-#define write4(x)      if( argn) { ssize_t w = write(1, &x, 4); }
+#define dbgnln(   ) if(DEBUG) { putchar('\n');fflush(stderr);  }
+#define dbgprt(...) if(DEBUG) { fprintf(stderr, __VA_ARGS__);  }
+#define errprt(...) if(ERROR) { fprintf(stderr, __VA_ARGS__);  }
+#define outprt(...) if(!argn) { fprintf(stdout, __VA_ARGS__);  }
+#define outnln(   ) if(!argn) { outprt("\n"); fflush(stdout);  }
+#define write4(_x_) if( argn) { size_t w = write(1, &_x_, 4);  }
 
 #define _cntbits(_x) ({ uint8_t x = (_x); \
   ( bit(0, x) + bit(1, x) + bit(2, x) + bit(3, x) +  \
   + bit(4, x) + bit(5, x) + bit(6, x) + bit(7, x) ); })
-#define  cntbits(_x) M(_cntbits(_x))
+#define  cntbits(_x) M_(_cntbits(_x))
 
 #define UNUSED __attribute__((__unused__))
 
@@ -146,11 +153,11 @@ typedef const uint32_t cu32_t;
 #endif
 
 #ifdef COPY_SZE
-# pragma message "Using copy buf as umks_head"
-# define umks_head copy
+# pragma message "Using copy buf as msg_header"
+# define msg_header copy
 #else
 static const
-uint8_t umks_head[] = {
+uint8_t msg_header[] = {
   "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
   "\n//> Executing uChaoSys::" CMDNAME " " VERSION
   "\n//> Use RNG w/arg for N or 2^n bytes.\n"
@@ -164,7 +171,7 @@ uint8_t umks_head[] = {
  * this doesn't imply that the whole string isn't cached
  * by something in the between. Anyway, in best effort.
  */
-#define ucks_head umks_head
+#define MSG_HEADER msg_header
 #include "uchaos_lib.h"
 
 /*
@@ -175,12 +182,12 @@ uint8_t umks_head[] = {
  */
 static inline
 int prtxcpy(int fd) {
-  cu32_t *q = (cu32_t *)umks_head;
+  cu32_t *q = (cu32_t *)msg_header;
   uint32_t wn = COPY_SZE >> 2;
   uint32_t n = HEAD_SIZE >> 2;
   uint32_t x, c = q[wn-1];
 
-  print1(
+  dbgprt(
     "\n// hsize: %d / %d, xchar: 0x%08x\n",
       HEAD_SIZE, (unsigned)wn << 2, c);
 
@@ -196,11 +203,11 @@ int prtxcpy(int fd) {
 
 static inline
 void cpyxcpy(void *vp, uint32_t m) {
-  cu32_t *q = (cu32_t *)umks_head;
+  cu32_t *q = (cu32_t *)msg_header;
   uint32_t *p = vp, wn = COPY_SZE >> 2;
 
   m ^= q[wn-1];
-  print1(
+  dbgprt(
     "\n// hsize: %d / %d, xchar: 0x%08x\n",
       HEAD_SIZE, (unsigned)wn << 2, m);
 
@@ -269,11 +276,20 @@ uint64_t chktbl(const void *vp) {
   uint64_t y;
   uint32_t i, m, s, w;
   cu32_t *tb = vp;
+#if 0
+//RAF: position dependant, but it is not the aim to have it
+  #define lrot(m,s,i) { uint32 _i=i&31, _m=m; _i=_i?_i:1; \
+                        m = (m >> _i) | ( s << (32-_i)) ; \
+                        s = (s >> _i) | (_m << (32-_i)) ; }
+#else
+  #define lrot(m,s,i) {}
+#endif
   for (i = s = w = 0, m = 1; *tb; i++, tb++) {
-    w ^= *tb; m *= *tb; s += *tb;
+    w ^= *tb; m *= *tb; s += *tb; lrot(m,s,i);
   }
+  #undef lrot
   if(!m) {
-    prterr("\n> ERROR: Check(!!m) failed!!\n");
+    prterr("\n>>> ERROR: Check(!!m) failed!!\n");
   }
   w ^= s + m;
   y  = (uint64_t)  w * m;
@@ -285,7 +301,7 @@ static inline
 int chktbl_match(const void *vp, uint64_t tochk, const char UNUSED *str) {
   uint64_t chk = chktbl(vp);
   if (tochk != chk) {
-    prterr("\n> MISMATCH %s: 0x%016" PRIx64 ", \n", str, chk);
+    prterr("\n>>> MISMATCH %s: 0x%016" PRIx64 ", \n", str, chk);
   }
   return (tochk != chk);
 }
@@ -307,7 +323,7 @@ bit64str (register uint64_t v,
   static __thread char b[65]   ;
   for (uint32_t i = 0; i < n; i++)
     b[i] = '0' + bit(n-i-1, v) ;
-  return M({ b[n] = 0; b; })   ;
+  return M_({ b[n] = 0; b; })  ;
 }
 
 typedef struct {
@@ -331,7 +347,7 @@ int main(int argc, char *argv[]) {
 
   collect_entropy(); // entc: 1,1,1 for [none],[mtbl],[mltp]
 
-  if(umks_head[0]) {
+  if(msg_header[0]) {
     if (!argn) {
       prtxcpy(1);
 #if RNG_ONLY
@@ -364,9 +380,7 @@ int main(int argc, char *argv[]) {
 
   if (0) {
 tabl_err:
-    if(DEBUG) {
-      prterr("\n>>> ERROR: invalid table\n");
-    }
+    errprt("\n>>> ERROR: invalid table\n");
     return 1;
   }
 
@@ -420,29 +434,29 @@ tabl_err:
     }
 
     // check their counting
-    newln1();
-    print1("goods[]:\n");
+    dbgnln();
+    dbgprt("goods[]:\n");
     n = nb[0] + nb[1] + nb[2];
-    print1("  tot: %3d/66\n", n);
-    print1("   3b: %3d/66\n", nb[0]);
-    print1("   4b: %3d/66\n", nb[1]);
-    print1("   5b: %3d/66\n", nb[2]);
+    dbgprt("  tot: %3d/66\n", n    );
+    dbgprt("   3b: %3d/66\n", nb[0]);
+    dbgprt("   4b: %3d/66\n", nb[1]);
+    dbgprt("   5b: %3d/66\n", nb[2]);
     if(n != 66) return 1;
 
     // print the good ones
-    newln1();
-    print1("goods[]:\n");
+    dbgnln();
+    dbgprt("goods[]:\n");
     for (i = 0; i < 4; i++)
-      print1("  idx:  hex, bits%3s| ","");
-    newln1();
+      dbgprt("  idx:  hex, bits%3s| ","");
+    dbgnln();
     for (i = 0; i < TABLESZE; ) {
       c = table[i];
-      print1("  %03d: 0x%02x, %s%2d%-4s| ",
+      dbgprt("  %03d: 0x%02x, %s%2d%-4s| ",
            i, c,
         gb[c].unos ? " " : "(",
         gb[c].unos,
               c    ? " " : ")");
-      if(!(++i & 3)) newln1();
+      if(!(++i & 3)) dbgnln();
     }
   } while(0);
 #endif /////////////////////////////////////////////////////////////////// #3 //
@@ -487,10 +501,10 @@ try_gain:
           rndr[n] = r;
           rndm[n] = m;
 
-          newln1();
-          print1("   entr. pool: 0x%08x --> b#%s\n",
+          dbgnln();
+          dbgprt("   entr. pool: 0x%08x --> b#%s\n",
                rndr[n], bit64str(rndr[n], 32));
-          print1("  const. n.%02d: 0x%08x --> b#%s\n",
+          dbgprt("  const. n.%02d: 0x%08x --> b#%s\n",
             n, rndm[n], bit64str(rndm[n], 32));
         }
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
@@ -500,7 +514,7 @@ try_gain:
       #undef m
       #undef r
     #endif
-    newln1();
+    dbgnln();
 
     if(argn) {
       #if RNG_ONLY
@@ -546,12 +560,12 @@ try_gain:
       #define DEFN_STRN "\n#define "
 
       n = COPY_SZE >> 2;
-      if(/* umks_head &&*/ 1) {
+      if(/* msg_header &&*/ 1) {
         cpyxcpy(mpage, m);
-        print2(ARRY_TYPE COPY_VARN ARRY_OPEN);
+        outprt(ARRY_TYPE COPY_VARN ARRY_OPEN);
         prntbl(mpage, 1 + n);
-        print2(ARRY_CLSE DEFN_STRN COPY_STRN "_SZE %d", n << 2);
-        newln2();
+        outprt(ARRY_CLSE DEFN_STRN COPY_STRN "_SZE %d", n << 2);
+        outnln();
       }
       if(DEBUG) prtxcpy(2);
 
@@ -561,7 +575,7 @@ try_gain:
       //1by:    | 3,4,5,4 | 4,5,4,3 | 5,4,3,4 | 4,5,4,3 |
       n = MLTP_SZE >> 2;
       // RAF: mltp is not aligned at 32-bit on purpose
-      print2(ARRY_TYPE MLTP_VARN ARRY_OPEN);
+      outprt(ARRY_TYPE MLTP_VARN ARRY_OPEN);
       for(i = 0; i < (TABLESZE >> 2); i++) {
         const uint8_t *q = &table[i];
         *w++ =  q[ 0 + i];
@@ -591,25 +605,25 @@ try_gain:
       if (bad) { if(try) goto try_gain; return -1; }
 
       prntbl(tb, n);
-      print2(ARRY_CLSE
+      outprt(ARRY_CLSE
         DEFN_STRN MLTP_STRN "_SZE %d"
         DEFN_STRN MLTP_STRN "_CHK 0x%016" PRIx64,
           MLTP_SZE, chktbl(tb) );
-      newln2();
+      outnln();
 
-      print2(ATTR_ALGN ARRY_TYPE MTBL_VARN ARRY_OPEN);
+      outprt(ATTR_ALGN ARRY_TYPE MTBL_VARN ARRY_OPEN);
       prntbl(table, 1 + (TABLESZE >> 2));
-      print2(ARRY_CLSE
+      outprt(ARRY_CLSE
         DEFN_STRN MTBL_STRN "_SZE %d"
         DEFN_STRN MTBL_STRN "_CHK 0x%016" PRIx64,
           TABLESZE, chktbl(table) );
-      newln2();
+      outnln();
 
       t = get_nanos(); // collecting the running time
-      print2(
+      outprt(
         "\n//> Run time: %7.0f nS --> %.03lf mS, tries: %u\n",
           (float)t, (double)t/1E6, TRIES-try);
-      newln2();
+      outnln();
 #endif // ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
     }
   } while(0); //////////////////////////////////////////////////////////// #4 //

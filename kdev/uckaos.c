@@ -26,13 +26,14 @@
 #endif
 
 static const
-uint8_t ucks_head[] = {
+uint8_t msg_header[] = {
   "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
   "\n//> Executing uChaoSys::" CMDNAME " v" VERSION
   "\n//> Use RNG w/arg for N or 2^n bytes.\n"
   "\n\0\0\0\0"
 };
 
+#define MSG_HEADER msg_header
 #include "uchaos_lib.h"
 
 int main(int argc, char *argv[]) {

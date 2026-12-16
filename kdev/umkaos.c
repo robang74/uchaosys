@@ -233,7 +233,7 @@ int prtxcpy(int fd) {
 }
 
 static inline
-void cpyxcpy(void *vp, uint32_t m) {
+void cpyxcpy(void *vp, register uint32_t m) {
   cu32_t *q = (cu32_t *)msg_header;
   uint32_t *p = vp, wn = COPY_SZE >> 2;
 
@@ -369,12 +369,13 @@ int main(int argc, char *argv[]) {
 #else
   uint64_t t = get_nanos(); // init the timer, first of all
 #endif
-  uint32_t n, argn = 0, ncyl = 1;
   ssize_t wn = COPY_SZE;
+  uint32_t n;
 
   len64_t x = headprt_n_getsize(argc, argv, -1);
-  argn = x.v.argn;
-  ncyl = x.v.ncyl;
+  uint32_t argn = x.v.argn ? x.v.argn : x.u64 ;
+  uint32_t ncyl = x.v.ncyl;
+  argn >>= 2;
 
   collect_entropy(); // entc: 1,1,1 for [none],[mtbl],[mltp]
 
@@ -492,6 +493,7 @@ tabl_err:
   } while(0);
 #endif /////////////////////////////////////////////////////////////////// #3 //
 
+  #define NWORDS 4
   #define TRIES 33
   uint8_t try = TRIES;
   goto try_gain;
@@ -500,8 +502,8 @@ try_gain:
 
   do ///////////////////////////////////////////////////////////////////// #4 //
   {
-    uint32_t max = (argn?argn:4);
-    uint32_t rndr[4], rndm[4];
+    uint32_t max = (argn ? argn:NWORDS);
+    uint32_t rndr[NWORDS], rndm[NWORDS];
 
     uint8_t mpage[WRITESZE];
     uint32_t *p = (uint32_t *)mpage;
@@ -571,6 +573,7 @@ try_gain:
       uint8_t *w = (uint8_t *)tb;
 
       // scramble the table by sectors
+      n = NWORDS;
       while (n--) {
         r = rndr[n];
         m = rndm[n];

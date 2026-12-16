@@ -221,8 +221,8 @@ int main(int argc, char *argv[])
     //RAF: init the entropy collector system, just calling the nS time reading
     collect_entropy();                                                          // init
 
-    #define argn x.v.argn
     len64_t x = headprt_n_getsize(argc, argv, 0);
+    uint32_t argn = x.v.argn ? x.v.argn : x.u64 ;
     if(!argn) return 0;
 
     //RAF: multiplication for murmul2 added to 1E-3 decouple interleaved streams

@@ -40,8 +40,9 @@ int main(int argc, char *argv[]) {
   archul_t ebuf[EBUF_ITEMS];
   size_t len = sizeof(ebuf);
 
-  #define argn x.v.argn
   len64_t x = headprt_n_getsize(argc, argv, 0);
+  uint32_t argn = x.v.argn ? x.v.argn : x.u64 ;
+
   if(!argn) return 0;
 
   __init4_djb2tum(ebuf, EBUF_ITEMS);

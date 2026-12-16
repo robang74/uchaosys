@@ -2,7 +2,7 @@
  * uchaos_seq.c - Character sequencer for uchaos-based jitter hashing
  * (c) 2026, Roberto A. Foglietta <roberto.foglietta@gmail.com>, GPLv2
  *
- #define VERSION "v0.4.2" // version definition moved in uchaos_seq.h
+ # define VERSION "v0.4.4" // version definition moved in uchaos_seq.h
  *
  * Compile with:
  *   CFLAGS="-s -g0 -O1 -Wno-format-extra-args -I../usrl"

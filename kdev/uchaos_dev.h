@@ -125,7 +125,7 @@
 #define ABz ((ABN>>3)-1)   //  3 or  7
 
 #define HASHSIZE (ABN >> 3)
-#define MAX_INPUT_SIZE 4096
+#define MAX_INPUT_SIZE (4096 << 1)
 #define KBUFSIZE (MAX_INPUT_SIZE + HASHSIZE)
 #define EBUF_ITEMS  4
 #define rot1       47ULL

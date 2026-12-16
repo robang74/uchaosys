@@ -38,15 +38,13 @@
 # define LEN64_BIG_ENDIAN 0 // x86
 #endif
 
-#ifndef BUF_SIZE
-# ifdef MAX_INPUT_SIZE
-#  define BUF_SIZE MAX_INPUT_SIZE
-# else
-#  define BUF_SIZE 4096 // a memory page standard size
-# endif
+#ifndef  BUF_SIZE
+# define BUF_SIZE 4096 // a memory page standard size
 #endif
 
-#define BLK_SIZE 512 // a I/O disk block standard size
+#ifndef  BLK_SIZE
+# define BLK_SIZE 512 // a I/O disk block standard size
+#endif
 
 #define ALGNED16 __attribute__((aligned(16)))
 

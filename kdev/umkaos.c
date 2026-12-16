@@ -32,7 +32,24 @@
  *   1073741824 bytes (1.1 GB, 1.0 GiB) copied, 1.6236 s, 661 MB/s (+8%) #C3
  *   1073741824 bytes (1.1 GB, 1.0 GiB) copied, 2.3889 s, 449 MB/s (68%) #32-bit
  *
+ *******************************************************************************
+
+ # Check the ID codes (both) over 2^20 tables (5.9E138) with no duplicates found
+
+    for k in $(seq 1 128); do ( for n in $(seq 1 8); do for i in $(seq 1 1024);
+      do ./umkaosh | grep _CHK | tr '\n' ' '; echo; done | sort | uniq | wc -l &
+    done | tr '\n' ' '; echo; ) 2>/dev/null; done
+
+ # By grep MTBL_CHK or MLTP_CHK, the allowed tables are 5.3E104, each of them
+ # A full 128 chars (32 words) table contains 466.2 bit of information, itself
+ # While the hash that identify it, has just 64 bit, so it collides much before
+
  **************************************************************************** */
+
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "uchaos_seq.c"
 #if USE_FNCS
@@ -44,19 +61,38 @@
   #define collect_entropy() (void)(e = nano1rnd(e))
 #endif
 
+#include <sys/syscall.h>
 #ifndef _MAKE_TBL
   #define RNG_ONLY 1
-  #include <sys/syscall.h>
   #define prterr(...)
+  #define HEAD_SIZE 124
   #undef  write
   #define write(a,b,c) syscall(SYS_write,a,b,c);
-  #define HEAD_SIZE 124
+  #define _fprintf fprintf
 #else
   #define RNG_ONLY 0
-  #include <inttypes.h>
   #include "getnanos.h"
+  #include <inttypes.h>
   #define prterr(...) fprintf(stderr, __VA_ARGS__)
   #define HEAD_SIZE 84 // should be mod4
+
+  static char  _buf[BUF_SIZE] = {0};
+  static char *_ptr = _buf;
+  #undef write
+  #define _write(a,b,c) syscall(SYS_write,a,b,c);
+  ssize_t write(int fd, const void *data, size_t len) {
+      if (!data) { _ptr = _buf; return 0; }
+      if (fd > 1) return _write(fd, data, len);
+      if (_ptr + len > _buf + BUF_SIZE) exit(-1);
+      __builtin_memcpy(_ptr, data, len);
+      _ptr += len;
+      return  len;
+  }
+  #define _buflen (_ptr - _buf)
+  #define _avalen (BUF_SIZE - _buflen)
+  #define _fprintf(f,...) MM_( _ptr += snprintf(_ptr, _avalen, __VA_ARGS__) )
+  #define _buf_write() _write(1, _buf, _buflen)
+
 #endif
 
 #define MTBL_STRN "MTBL"
@@ -80,12 +116,12 @@
 # define ERROR 0
 #endif
 
-#define dbgnln(   ) if(DEBUG) { putchar('\n');fflush(stderr);  }
-#define dbgprt(...) if(DEBUG) { fprintf(stderr, __VA_ARGS__);  }
-#define errprt(...) if(ERROR) { fprintf(stderr, __VA_ARGS__);  }
-#define outprt(...) if(!argn) { fprintf(stdout, __VA_ARGS__);  }
-#define outnln(   ) if(!argn) { outprt("\n"); fflush(stdout);  }
-#define write4(_x_) if( argn) { size_t w = write(1, &_x_, 4);  }
+#define dbgnln(   ) if(DEBUG) {  dbgprt("\n"); fflush(stderr);  }
+#define dbgprt(...) if(DEBUG) {  fprintf(stderr, __VA_ARGS__);  }
+#define errprt(...) if(ERROR) {  fprintf(stderr, __VA_ARGS__);  }
+#define outprt(...) if(!argn) { _fprintf(stdout, __VA_ARGS__);  }
+#define outnln(   ) if(!argn) {  outprt("\n"); fflush(stdout);  }
+#define write4(_x_) if( argn) {  size_t w = write(1, &_x_, 4);  }
 
 #define _cntbits(_x) ({ uint8_t x = (_x); \
   ( bit(0, x) + bit(1, x) + bit(2, x) + bit(3, x) +  \
@@ -95,11 +131,6 @@
 #define UNUSED __attribute__((__unused__))
 
 /* ************************************************************************** */
-
-#include <stdint.h>
-#include <stddef.h>
-#include <stdio.h>
-#include <string.h>
 
 /* RAF: exit(!0) at each attempt with collisions
   echo; for i in $(seq 1 1000); do while ./umkaosh >/dev/null;
@@ -263,7 +294,7 @@ void scramtbl(register uint32_t r) {
   }
 }
 
-#define prt08x(s,m) fprintf(stdout, "%s 0x%08x,", s, m)
+#define prt08x(s,m) _fprintf(stdout, "%s 0x%08x,", s, m)
 static inline
 void prntbl(const void *vp, uint32_t sze) {
   int i = 0;
@@ -598,11 +629,28 @@ try_gain:
       }
       tb[n++] = 0;
 
-      int bad = 0;
-      bad |= find_collision(mpage, COPY_SZE, "COPY");
-      bad |= find_collision(table, TABLESZE, "MTBL");
-      bad |= find_collision(tb,    MLTP_SZE, "MLTP");
-      if (bad) { if(try) goto try_gain; return -1; }
+/* RAF: even checking against combined 256-byte table, just 3.6% discard ratio
+
+      for k in $(seq 1 8); do for i in $(seq 1 12800);
+        do ./umkaosh >/dev/null; done & done 2>&1 | grep -n TALL
+      3597:TALL: 206:0x53499ada <--> 212:{ 0xacb66525, 0x53499ada }
+*/
+/* RAF: max. tries' number seen: 4 (479ms), ext. probiliy is (0.036)³ = 47 ppm
+
+      echo; for k in $(seq 128); do ( for i in $(seq 1 64); do
+        while (./umkaosh 2>/dev/null) >1.txt; do true; done ;
+        cat 1.txt | grep tries & done ); done;  echo
+*/
+      #define MSIZE (COPY_SZE + TABLESZE + MLTP_SZE)
+      uint8_t  b[MSIZE + 4] =    {0};
+      __builtin_memcpy (&b[       0],            mpage, COPY_SZE    );
+      __builtin_memcpy (&b[COPY_SZE],            table, TABLESZE    );
+      __builtin_memcpy (&b[COPY_SZE + TABLESZE], tb   , MLTP_SZE + 4);
+      if (find_collision(b, MSIZE, "TALL")) {
+        (void)!write(1, NULL, 0);
+        if(try) goto try_gain;
+        return -1;
+      }
 
       prntbl(tb, n);
       outprt(ARRY_CLSE
@@ -624,6 +672,9 @@ try_gain:
         "\n//> Run time: %7.0f nS --> %.03lf mS, tries: %u\n",
           (float)t, (double)t/1E6, TRIES-try);
       outnln();
+
+      _buf_write()
+
 #endif // ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
     }
   } while(0); //////////////////////////////////////////////////////////// #4 //

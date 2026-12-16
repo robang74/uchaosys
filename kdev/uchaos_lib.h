@@ -67,12 +67,14 @@
 #endif
 
 #undef M_
+#undef MM_
 #undef abs_t
 #undef min_t
 #undef max_t
 #undef align_t
 
-#define M_(x) __extension__ (x)
+#define M_(_x_) (__extension__ (_x_))
+#define MM_(_x_) do { _x_; } while(0)
 
 #define   abs_t(t, x   ) M_({ t _x = (x);             (t)((_x <  0) ?-_x:_x); })
 #define   min_t(t, x, y) M_({ t _x = (x); t _y = (y); (t)((_x < _y) ? _x:_y); })

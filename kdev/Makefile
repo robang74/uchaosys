@@ -57,7 +57,7 @@ TARGETS += x4cha8t
 
 define list_targets
 	@printf "\nListing 'urng' targets:\n"
-	@for f in $(TARGETS); do ls -al $$f; \
+	@for f in $(TARGETS) umkaosh; do ls -al $$f; \
   	sha1sum $$f | grep -v /.conf | sed -e "s/^/      /"; done
 	@echo
 endef

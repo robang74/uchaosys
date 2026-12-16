@@ -118,6 +118,17 @@ uint8_t ucks_head[] = {
 #include "uchaos_lib.h"
 #include "chacha20.c"
 
+_Static_assert(BUF_SIZE % BLOCK_BYTES == 0,
+       "BUF_SIZE should be exactly N times BLOCK_BYTES");
+_Static_assert((KEY_BYTES & 7) == 0 && (BLOCK_BYTES & 7) == 0,
+       "KEY_BYTES and BLOCK_BYTES sizes should be N times 8");
+_Static_assert(BLOCK_BYTES >= KEY_BYTES * 2,
+       "BLOCK_BYTES should be greater or equal to 2*KEY_BYTES");
+_Static_assert((KEY_BYTES & (KEY_BYTES - 1)) == 0,
+       "KEY_BYTES must be a power of two");
+_Static_assert((BLOCK_BYTES & (BLOCK_BYTES - 1)) == 0,
+       "BLOCK_BYTES must be a power of two");
+
 /* ************************************************************************** */
 
 #if 0 //RAF
@@ -145,6 +156,9 @@ uint8_t ucks_head[] = {
 # pragma message "voluntary unaligned memory access"
 #endif
 
+_Static_assert((BY_SHIFT >= 0 && BY_SHIFT <= 8),
+       "BY_SHIFT must be set between 0 and 8");
+
 static ALWAYS_INLINE __attribute__((hot))
 void xoring_initkey(uint8_t *ks, uint8_t *key)
 {
@@ -153,16 +167,6 @@ void xoring_initkey(uint8_t *ks, uint8_t *key)
     *      scrambler based on the jittering already collected is suggested here.
     *      The MTBL hashing with nS varying multiplicative constants can help.
     */
-    _Static_assert((KEY_BYTES & 7) == 0 && (BLOCK_BYTES & 7) == 0,
-           "KEY_BYTES and BLOCK_BYTES sizes should be N times 8");
-    _Static_assert(BLOCK_BYTES >= KEY_BYTES * 2,
-           "BLOCK_BYTES should be greater or equal to 2*KEY_BYTES");
-    _Static_assert((KEY_BYTES & (KEY_BYTES - 1)) == 0,
-           "KEY_BYTES must be a power of two");
-    _Static_assert((BLOCK_BYTES & (BLOCK_BYTES - 1)) == 0,
-           "BLOCK_BYTES must be a power of two");
-    _Static_assert((BY_SHIFT >= 0 && BY_SHIFT <= 8),
-           "BY_SHIFT must be set between 0 and 8");
     //RAF: voluntary unaligned memory access, when the platform support it
     #define KEY_MSK(_i) (_i & (KEY_BYTES-1))
     #define BLK_MSK(_j) (_j & (BLOCK_BYTES-1))
@@ -210,28 +214,28 @@ int main(int argc, char *argv[])
     //RAF: +n for unaligned access, and 8 for a whole word exchange head<->tail
     uint8_t  ALGNED key[KEY_BYTES + 8] = {0};
 
+    _Static_assert(sizeof(key) >= sizeof(archul_t) * EBUF_ITEMS,
+           "sizeof(key) should be sizeof(archul_t) * EBUF_ITEMS minimum");
+
     //RAF: init the entropy collector system, just calling the nS time reading
     collect_entropy();                                                          // init
 
-    size_t argn = headprt_n_getsize(argc, argv, 0);
+    #define argn x.v.argn
+    len64_t x = headprt_n_getsize(argc, argv, 0);
+    if(!argn) return 0;
 
-    #define NENTS 4
-    _Static_assert(sizeof(key) >= sizeof(archul_t) * NENTS,
-           "sizeof(key) should be sizeof(archul_t) * NENTS minimum");
     //RAF: multiplication for murmul2 added to 1E-3 decouple interleaved streams
     __djb2_seed ^= (uint64_t)murmul2 * _get_30ns2_time();                       // note
     //RAF: provide a stochastic CPU/RAM jittering initial state for PRNG engine
-    __init4_djb2tum((archul_t *)key, NENTS);  // key init
-    noob = __djb2_seed;                      // noob init
+    __init4_djb2tum((archul_t *)key, EBUF_ITEMS);  // key init
+    noob = __djb2_seed;                           // noob init
 
     //RAF: the first call init, the second observes the delay between the twos
     collect_entropy();                                                          // +ent
 
-    while (argn)
+    while(x.v.ncyl--) while (argn)
     {
         size_t towrite;
-        _Static_assert(BUF_SIZE % BLOCK_BYTES == 0,
-               "BUF_SIZE should be exactly N times BLOCK_BYTES");
 
         for(towrite = 0; towrite < BUF_SIZE; towrite += BLOCK_BYTES)
         {

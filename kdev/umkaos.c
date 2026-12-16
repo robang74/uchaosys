@@ -87,6 +87,7 @@
 
 #define UNUSED __attribute__((__unused__))
 
+/* ************************************************************************** */
 
 #include <stdint.h>
 #include <stddef.h>
@@ -107,27 +108,26 @@
 static inline
 int find_collision(const void *buf, size_t size, const char *name)
 {
-    const uint8_t *p = (const uint8_t *)buf;
+  const uint8_t *p = (const uint8_t *)buf;
 
-    for (size_t i = 0; i < size; i++) {
-        uint32_t a = *(const uint32_t *)(p + i);
+  for (size_t i = 0; i < size; i++) {
+    uint32_t a = *(const uint32_t *)(p + i);
 
-        for (size_t j = i + 1; j < size; j++) {
-            uint32_t b = *(const uint32_t *)(p + j);
+    for (size_t j = i + 1; j < size; j++) {
+      uint32_t b = *(const uint32_t *)(p + j);
 
-            if (a == b || a == ~b) {
-                fprintf(stderr,
-                    "%s: %03zu:0x%08x <--> %03zu:"
-                    "{ 0x%08x, 0x%08x }\n",
-                    name, i, a, j, b, ~b);
-                return 1;
-            }
-        }
+      if (a == b || a == ~b) {
+        fprintf(stderr,
+          "%s: %03zu:0x%08x <--> %03zu:"
+          "{ 0x%08x, 0x%08x }\n",
+          name, i, a, j, b, ~b);
+        return 1;
+      }
     }
+  }
 
-    return 0;
+  return 0;
 }
-
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -322,33 +322,26 @@ int main(int argc, char *argv[]) {
 #else
   uint64_t t = get_nanos(); // init the timer, first of all
 #endif
-  uint32_t n, ncycl = 1, argn = 0;
+  uint32_t n, argn = 0, ncyl = 1;
   ssize_t wn = COPY_SZE;
 
-  argn = headprt_n_getsize(argc, argv, -1);
-  if(argn && argn < 64) {
-    if(argn > 31) {
-      ncycl = 1ULL << (argn-31);
-      argn  = 1ULL << 31;
-    } else {
-      argn  = 1ULL << argn;
-    }
-  }
-  argn >>= 2; // four bytes at time
+  len64_t x = headprt_n_getsize(argc, argv, -1);
+  argn = x.v.argn;
+  ncyl = x.v.ncyl;
 
   collect_entropy(); // entc: 1,1,1 for [none],[mtbl],[mltp]
 
-  if(/*umks_head &&*/ umks_head[0]) {
-    prtxcpy(1 + !!argn);
+  if(umks_head[0]) {
+    if (!argn) {
+      prtxcpy(1);
 #if RNG_ONLY
-    if(!argn) {
-      //printf("\n");
       return 0;
-    }
 #endif
+    }
   }
 
 #if USE_MLTP | USE_MTBL ////////////////////////////////////////////////// #1 //
+
   if( (TABLESZE != 64 && TABLESZE != 128)
   #if USE_MTBL
    || (MTBL_SZE != 64 && MTBL_SZE != 128)
@@ -357,19 +350,28 @@ int main(int argc, char *argv[]) {
    || (MLTP_SZE != 64 && MLTP_SZE != 128)
   #endif
   ) {
-    prterr("\n> ERROR: unsupported table size\n");
-    return 1;
+    goto tabl_err;
   }
   #if USE_MLTP
   if(chktbl_match(mltp, MLTP_CHK, MLTP_STRN))
-    return 1;
+    goto tabl_err;
   #endif
   #if USE_MTBL
   if(chktbl_match(mtbl, MTBL_CHK, MTBL_STRN))
-    return 1;
+    goto tabl_err;
   #endif
   urnd_init();
+
+  if (0) {
+tabl_err:
+    if(DEBUG) {
+      prterr("\n>>> ERROR: invalid table\n");
+    }
+    return 1;
+  }
+
 #else //////////////////////////////////////////////////////////////////// #2 //
+
   do {
     // byte WR pointer to the table
     uint8_t *q = (uint8_t *)table;
@@ -462,7 +464,7 @@ try_gain:
     collect_entropy(); // entc: 5,3,3 (+1)
 
     // RAF: the generative hot-loop is optimised for 32bit \\\\\\\\\\\\\\/
-    for(uint32_t k = 0; k < ncycl; k++) {
+    for(uint32_t k = 0; k < ncyl; k++) {
       for(n = 0; n < max; n++) {
         #if USE_FNCS
         #define r urnd_e32r()

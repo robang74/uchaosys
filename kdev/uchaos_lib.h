@@ -16,7 +16,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Platform register/word-width selection (8 bytes on 64-bit, 4 bytes on 32-bit) */
 #if   defined(__LP64__)   || defined(_LP64) \
    || defined(__x86_64__) || defined(__aarch64__) \
    || (defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 8)
@@ -29,6 +28,14 @@
 # define ALGNED    __attribute__((aligned(4)))
 #else
 # error "Unsupported platform word width: expected 32-bit or 64-bit"
+#endif
+
+#if defined(__BYTE_ORDER__) && \
+    defined(__ORDER_BIG_ENDIAN__) && \
+    (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+# define LEN64_BIG_ENDIAN 1 // arm
+#else
+# define LEN64_BIG_ENDIAN 0 // x86
 #endif
 
 #ifndef BUF_SIZE
@@ -123,29 +130,61 @@ _Static_assert(sizeof(ucks_head) == HEAD_SZE
             || sizeof(ucks_head) == HEAD_SZE + 4,
   "ucks_head[] size should be equal to COPY_SZE (128)");
 
+typedef struct {
+    uint64_t u64;
+#if LEN64_BIG_ENDIAN
+    struct {
+        uint32_t ncyl; // L
+        uint32_t argn; // H
+    } v;
+#else
+    struct {
+        uint32_t argn; // H
+        uint32_t ncyl; // L
+    } v;
+#endif
+} len64_t;
+
 STATIC_FUNC_H
-size_t headprt_n_getsize(int argc, char **argv, uint8_t nmax)
+len64_t headprt_n_getsize(int argc, char **argv, uint8_t nmax)
 {
-  size_t argn = (nmax == (uint8_t)-1) ? 0 :
-    write(2, ucks_head, sizeof(ucks_head));
+  len64_t x = {0};
+  uint8_t prnt = 1;
+  uint32_t argn = 0, ncyl = 1;
+
+  if( nmax == (uint8_t)-1 ) {
+    prnt = 0;
+    nmax = 0;
+  }
 
   # define bits_size_t ((uint8_t)(sizeof(size_t) * 8))
-  if (!nmax || nmax > bits_size_t-1)
-    nmax = bits_size_t-1;
-  if(argc & 2) {
-    argn = atol(argv[1]);
-    if(argn < 4) argn = 4;
-    if(argn < 64) {
-      if(argn > nmax) {
-        argn  = 1ULL << nmax;
-      } else {
-        argn  = 1ULL << argn;
-      }
-    }
-  } else argn = 0;
+  if (nmax > bits_size_t-1 || !nmax)
+      nmax = bits_size_t-1;
   # undef bits_size_t
 
-  return argn;
+  // for-loop is optimised for 32bit
+  if (argc & 2) {
+    x.u64 = atol(argv[1]);
+    if (x.u64 < 64)
+    {
+      if (x.u64 > 31)
+      {
+        ncyl = 1ULL << (x.u64-31);
+        argn = 1ULL <<        31 ;
+      } else {
+        argn = 1ULL << x.u64     ;
+      }
+      x.u64  = 1ULL << x.u64     ;
+    }
+    prnt = 0;
+  }
+  x.v.argn = argn;
+  x.v.ncyl = ncyl;
+
+  if (prnt) nmax = write(2, ucks_head, sizeof(ucks_head));
+  if (0) fprintf(stderr, ">>> argn: %lu = %u x %u\n",
+                          x.u64, x.v.argn, x.v.ncyl);
+  return x;
 }
 
 /* ************************************************************************** */

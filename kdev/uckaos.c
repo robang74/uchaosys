@@ -37,9 +37,10 @@ uint8_t ucks_head[] = {
 
 int main(int argc, char *argv[]) {
   archul_t ebuf[EBUF_ITEMS];
-  size_t argn, len = sizeof(ebuf);
+  size_t len = sizeof(ebuf);
 
-  argn = headprt_n_getsize(argc, argv, 0);
+  #define argn x.v.argn
+  len64_t x = headprt_n_getsize(argc, argv, 0);
   if(!argn) return 0;
 
   __init4_djb2tum(ebuf, EBUF_ITEMS);
@@ -48,11 +49,14 @@ int main(int argc, char *argv[]) {
     return -(!!argn);
   }
 
-  while(argn) {
-    len   = _unprotected_interuptible_kbuf_fill(BUF_SIZE);
-    len   = min_t(size_t, argn, len);
-    argn -= write(fileno(stdout), (u8 *)kbuf, len);
-    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+  if (0) fprintf(stderr, ">>> argn: %lu\n", x.u64);
+  while (x.v.ncyl--) {
+    while(argn) {
+      len   = _unprotected_interuptible_kbuf_fill(BUF_SIZE);
+      len   = min_t(size_t, argn, len);
+      argn -= write(fileno(stdout), (u8 *)kbuf, len);
+      __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    }
   }
 
   return 0; // exit() does free() et al.

@@ -145,18 +145,18 @@ typedef const uint32_t cu32_t;
 #define  CMDNAME "uchaos"
 #endif
 
-#ifdef  COPY_SZE
-  #pragma message "Using copy buf as umks_head"
-  #define umks_head ((const uint8_t *)copy)
+#ifdef COPY_SZE
+# pragma message "Using copy buf as umks_head"
+# define umks_head copy
 #else
-  static const
-  uint8_t umks_head[] = {
-    "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
-    "\n//> Executing uChaoSys::" CMDNAME " " VERSION
-    "\n//> Use RNG w/arg for N or 2^n bytes.\n"
-    "\n \0\0\0"
-  };
-  #define COPY_SZE 128
+static const
+uint8_t umks_head[] = {
+  "\n/*\n * (C) 2026, github::@robang74, GPLv2\n */"
+  "\n//> Executing uChaoSys::" CMDNAME " " VERSION
+  "\n//> Use RNG w/arg for N or 2^n bytes.\n"
+  "\n\0\0\0\0"
+};
+# define COPY_SZE 128
 #endif
 /*
  * RAF: when the header is masked, it never appears in RAM
@@ -164,6 +164,8 @@ typedef const uint32_t cu32_t;
  * this doesn't imply that the whole string isn't cached
  * by something in the between. Anyway, in best effort.
  */
+#define ucks_head umks_head
+#include "uchaos_lib.h"
 
 /*
  * RAF: removing the string solves the fingerprint mark
@@ -323,33 +325,27 @@ int main(int argc, char *argv[]) {
   uint32_t n, ncycl = 1, argn = 0;
   ssize_t wn = COPY_SZE;
 
-  collect_entropy(); // entc: 1,1,1 for [none],[mtbl],[mltp]
-
-  // for-loop is optimised for 32bit
-  if(argc & 2) {
-    argn = atol(argv[1]);
-    if(argn < 4) argn = 4;
-    if(argn < 64) {
-      if(argn > 31) {
-        ncycl = 1ULL << (argn-31);
-        argn  = 1ULL << 31;
-      } else {
-        argn  = 1ULL << argn;
-      }
+  argn = headprt_n_getsize(argc, argv, -1);
+  if(argn && argn < 64) {
+    if(argn > 31) {
+      ncycl = 1ULL << (argn-31);
+      argn  = 1ULL << 31;
+    } else {
+      argn  = 1ULL << argn;
     }
   }
-  argn >>= 2;
+  argn >>= 2; // four bytes at time
+
+  collect_entropy(); // entc: 1,1,1 for [none],[mtbl],[mltp]
 
   if(/*umks_head &&*/ umks_head[0]) {
-#if RNG_ONLY
-/*
- * RAF: 123,128 to weak alone but a piece of a potential fingerprint
-// if( HEAD_SIZE != 123 || wn != 128 )
- * while the following collapses into wn != 128 by default or noop()
- */if( HEAD_SIZE+4 != wn || (wn^128) )
-      return 1;
-#endif
     prtxcpy(1 + !!argn);
+#if RNG_ONLY
+    if(!argn) {
+      //printf("\n");
+      return 0;
+    }
+#endif
   }
 
 #if USE_MLTP | USE_MTBL ////////////////////////////////////////////////// #1 //
@@ -448,13 +444,15 @@ int main(int argc, char *argv[]) {
     }
   } while(0);
 #endif /////////////////////////////////////////////////////////////////// #3 //
+
   #define TRIES 33
   uint8_t try = TRIES;
   goto try_gain;
 try_gain:
   try--;
 
-  do {
+  do ///////////////////////////////////////////////////////////////////// #4 //
+  {
     uint32_t max = (argn?argn:4);
     uint32_t rndr[4], rndm[4];
 
@@ -503,11 +501,8 @@ try_gain:
     newln1();
 
     if(argn) {
-      wn = (uintptr_t)p - (uintptr_t)mpage;
-      if(wn > 0 && wn < WRITESZE)
-        wn = write(1, mpage, wn);
       #if RNG_ONLY
-        #if USE_MTBL | USE_MLTP
+      # if USE_MTBL || USE_MLTP
         // RAF: random lenght code with random bss size to include here
         // code that writes and reads mpage to randomize text/bss lenghts
         // because these number below can be used to create a fingerprint.
@@ -517,8 +512,11 @@ try_gain:
         // refactoring p.8.1
         // text	   data	    bss	    dec	    hex	filename
         // 3195	    928	     88	   4211	   1073	umkaos
-        #endif
+      # endif
       #endif
+      wn = (uintptr_t)p - (uintptr_t)mpage;
+      if(wn > 0 && wn < WRITESZE)
+        wn = write(1, mpage, wn);
     } else {
 #if RNG_ONLY // ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 #else

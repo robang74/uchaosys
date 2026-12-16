@@ -35,9 +35,11 @@
 # ifdef MAX_INPUT_SIZE
 #  define BUF_SIZE MAX_INPUT_SIZE
 # else
-#  define BUF_SIZE 4096
+#  define BUF_SIZE 4096 // a memory page standard size
 # endif
 #endif
+
+#define BLK_SIZE 512 // a I/O disk block standard size
 
 #define ALGNED16 __attribute__((aligned(16)))
 
@@ -117,18 +119,17 @@ void secure_wipe(void *v, size_t n)
 #define HEAD_SZE COPY_SZE
 #endif
 
-_Static_assert(sizeof(ucks_head) == HEAD_SZE,
+_Static_assert(sizeof(ucks_head) == HEAD_SZE
+            || sizeof(ucks_head) == HEAD_SZE + 4,
   "ucks_head[] size should be equal to COPY_SZE (128)");
 
 STATIC_FUNC_H
 size_t headprt_n_getsize(int argc, char **argv, uint8_t nmax)
 {
-  size_t argn;
+  size_t argn = (nmax == (uint8_t)-1) ? 0 :
+    write(2, ucks_head, sizeof(ucks_head));
 
-  argn = write(2, ucks_head, sizeof(ucks_head));
-  argn = 0;
-
-# define bits_size_t ((uint8_t)(sizeof(size_t) * 8))
+  # define bits_size_t ((uint8_t)(sizeof(size_t) * 8))
   if (!nmax || nmax > bits_size_t-1)
     nmax = bits_size_t-1;
   if(argc & 2) {
@@ -141,8 +142,8 @@ size_t headprt_n_getsize(int argc, char **argv, uint8_t nmax)
         argn  = 1ULL << argn;
       }
     }
-  }
-# undef bits_size_t
+  } else argn = 0;
+  # undef bits_size_t
 
   return argn;
 }

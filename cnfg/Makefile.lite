@@ -114,7 +114,9 @@ FULL_GLIB_CONFIG = --prefix=$(OUTPUT) --buildtype=release \
  -Dsysprof:sysprofd=none -Dsysprof:help=false \
  -Dsysprof:libunwind=true -Dsysprof:tools=false \
  -Dsysprof:tests=false -Dsysprof:examples=false \
- -Dtests=false -Dman-pages=disabled \
+ -Ddefault_library=static -Dinstalled_tests=false \
+ -Dlibelf=disabled -Ddtrace=disabled -Dsystemtap=disabled \
+ -Dsysprof=disabled -Dnls=disabled -Dlibmount=disabled \
  --includedir $(OUTPUT)/include/
 
 ifneq ($(NATIVE),)
@@ -340,8 +342,7 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	touch $@
 
 PKG_CONFIG_LIBDIR := $(TOPDIR)/output/x86_64-linux-musl/lib/pkgconfig/
-PKG_CONFIG_PATH := $(TOPDIR)/output/x86_64-linux-musl/bin/
-PKG_CONFIG := pkg-config
+PKG_CONFIG := /usr/bin/pkg-config
 
 obj_glib/.lc_configured: install-meson | obj_glib src_glib obj_sysroot/.lc_headers
 	sed -e "s,OUTPUT,$(TOPDIR)/output," $(TOPDIR)/../cnfg/glib-musl-cross.ini >musl-cross.ini
@@ -383,7 +384,7 @@ install-pcre2: | obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
 
 install-glib: install-meson | obj_glib/.lc_built
-	$(NINJA) -C obj_glib DESTDIR=$(DESTDIR)$(OUTPUT) install
+	$(NINJA) -C obj_glib install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

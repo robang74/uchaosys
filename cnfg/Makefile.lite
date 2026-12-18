@@ -395,5 +395,14 @@ endif
 endif ##########################################################################
 
 clean:
-	rm -rf src_* obj_*
+	rm -f $(find musl/build/ -name .lc_built)
+
+veryclean: clean
+	rm -f $(find musl/build/ -name .lc_configure)
+
+deepclean: veryclean
+	rm -rf src_* obj_* local
+
+distclean: veryclean
+	rm -rf build output
 

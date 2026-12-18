@@ -55,10 +55,9 @@ ARTIFACTS    += bbox/busybox.elf bbox/.config cpio.cpio $(CPIOTMP)/ usrl/uchaosb
 MAKELNX      := $(MAKE) $(OPTS) -j$(NCPU)
 MAKELOG      := make.log
 
-TRGDONE      := kdev/uckaos prnd/RNG_test usrl/uchaosbox
-TRGDONE      += ucfg/pkg-config bbox/busybox.elf kdev/$(KMOD)
-TRGDONE      += virt/initramfs.cpio.gz $(KIMG) qemu/output/$(QBIN)
-TRGDONE      += kdev/umkaos $(MUSLTGZ) zcmd/uzpack
+TRGDONE      := ucfg/pkg-config $(MUSLTGZ) bbox/busybox.elf
+TRGDONE      += kdev/$(KMOD) virt/initramfs.cpio.gz $(KIMG) qemu/output/$(QBIN)
+TRGDONE      += usrl/uchaosbox kdev/uckaos kdev/umkaos zcmd/uzpack prnd/RNG_test
 
 define print_size
 	du -$(2)s $(1) | sed -e "s/^/size: /" -e "s/\t/ $(3) /"
@@ -77,7 +76,7 @@ define print_stop
 endef
 
 define print_status
-	for i in $(TRGDONE); do ok="ok"; test -e "$$i" || ok="ko"; \
+	for i in $(TRGDONE); do ok="done"; test -e "$$i" || ok="todo"; \
 		echo "  $$i: $$ok"; done | grep -e ": $1$$"  || echo "  none"
 endef
 
@@ -90,10 +89,11 @@ all:
 
 _status:
 	@echo
-	@echo "Target completed:"
-	@$(call print_status,"ok")
-	@echo "Target missing:"
-	@$(call print_status,"ko")
+	@echo "COMPLETED targets:"
+	@$(call print_status,"done")
+	@echo
+	@echo "YETUNDONE targets:"
+	@$(call print_status,"todo")
 	@echo
 
 status:
@@ -212,13 +212,13 @@ copysrc: $(FROM)/
 # target: toolchain ////////////////////////////////////////////////////////////
 .PHONY: toolchain _toolchain
 
-$(OUTPUT)/.done: $(SDIR)/.done
+$(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install
 	@$(call print_stop)
 	touch $@
 
-$(MUSLTGZ): | $(OUTPUT)/.done
+$(MUSLTGZ): | $(OUTPUT)/.done musl/build/lib/libglib-2.0.a
 	@$(call print_start,"","")
 	rm -f $@ && tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
 	@echo
@@ -400,9 +400,11 @@ $(VDIR)/.done:
 	@$(MAKELNX) $(VDIR)/initramfs.cpio.gz
 	touch $@
 
-glib:
+musl/build/lib/libglib-2.0.a:
 	@$(call print_start,"","")
-	$(MAKELNX) -C musl $@
+	$(MAKELNX) -C musl glib
+
+glib: musl/build/lib/libglib-2.0.a
 
 # //////////////////////////////////////////////////////////////////////////////
 .PHONY: clean realclean veryclean deepclean distclean
@@ -412,7 +414,7 @@ clean: realclean
 
 realclean:
 	@$(call print_start,"","Removing artifacts and cleaning virt/ folder")
-	rm -rf $(ARTIFACTS) $(SDIR)/*.tmp
+	rm -rf $(ARTIFACTS) $(SDIR)/*.tmp musl/build/lib/libf-2.0.a
 	rm -f $(shell ls -1d virt/* 2>/dev/null | grep -v start.sh ||:)
 	@echo "Removing custom configuration files and links"
 	rm -f .defcfg
@@ -502,21 +504,21 @@ qemu/output/$(QBIN):
 _buildemu: qemu/output/$(QBIN)
 	@$(call print_stop)
 
-buildemu: _toolchain
+buildsys: _toolchain
+	@$(call print_start,"","")
+	for tg in glib _bzImage _busybox miniz kdev/$(KMOD) rngtest; do \
+	  $(MAKELNX) $$tg || exit 1; done
+	@$(call print_stop)
+
+buildemu: buildsys
 	@$(call print_start,"","")
 	@$(MAKELNX) _buildemu
 	@$(call print_stop)
 
-buildsys: _toolchain
-	@$(call print_start,"","")
-	for tg in _bzImage _busybox miniz kdev/$(KMOD) rngtest; \
-      do $(MAKELNX) $$tg || exit 1; done
-	@$(call print_stop)
-
 buildall: .sync
 	@$(call print_start,"","")
-	for tg in .defcfg _sources _buildemu; \
-      do $(MAKELNX) $$tg || exit 1; done; sync
+	for tg in .defcfg _sources _buildemu; do \
+	  $(MAKELNX) $$tg || exit 1; done; sync
 	@$(call print_stop)
 
 # targets: qemu related ////////////////////////////////////////////////////////

@@ -114,7 +114,7 @@ LIBA=""
 glib="/usr/lib/${ARCH}-linux-gnu"
 mlib="/usr/lib/${ARCH}-linux-musl"
 for i in $ld_libz $ld_glib; do # util pthread pcre2-8
-  LIBA="$LIBA "$(find $path/../build/ -name lib$i.a | head -n1)
+  LIBA="$LIBA "$(find $path/ -name lib$i.a | head -n1)
 done
 
 if [ ! -n "$ld_libz" ]; then
@@ -167,7 +167,7 @@ cpp = 'g++' # '$CPP'
 ar = 'ar' # '$AR'
 nm = 'nm' # '$NM'
 strip = 'strip' # '$STRIP'
-pkgconfig = 'pkg-config' # '$PKGCFG'
+pkg-config = 'pkg-config' # '$PKGCFG'
 
 [built-in options]
 c_args = [$M_CFLAGS]

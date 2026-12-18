@@ -382,7 +382,7 @@ install-pcre2: | obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
 
 install-glib: | obj_glib/.lc_built
-	rm -rf $(OUTPUT)/share
+	cp -alf obj_glib/glib/libglib-2.0.a $(TOPDIR)/output/lib
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

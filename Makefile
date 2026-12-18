@@ -307,9 +307,8 @@ busybox:
 # target: miniz ////////////////////////////////////////////////////////////////
 .PHONY: miniz
 
-minz/amalgamation/.done: | cnfg/amalgamate.sh .sync
+minz/amalgamation/.done: | .sync
 	@$(call print_start,"","")
-	cp -alLf cnfg/amalgamate.sh minz/
 	cd minz && $(OPTS) SKIPTESTS=1 sh amalgamate.sh
 	touch $@
 

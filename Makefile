@@ -218,7 +218,7 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_stop)
 	touch $@
 
-$(MUSLTGZ): | $(OUTPUT)/.done musl/build/lib/libglib-2.0.a
+$(MUSLTGZ): | $(OUTPUT)/.done
 	@$(call print_start,"","")
 	rm -f $@ && tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
 	@echo
@@ -415,6 +415,7 @@ clean: realclean
 realclean:
 	@$(call print_start,"","Removing artifacts and cleaning virt/ folder")
 	rm -rf $(ARTIFACTS) $(SDIR)/*.tmp musl/build/lib/libf-2.0.a
+	rm -rf musl/build/local/x86_64-linux-musl/obj_glib/ #RAF, TODO
 	rm -f $(shell ls -1d virt/* 2>/dev/null | grep -v start.sh ||:)
 	@echo "Removing custom configuration files and links"
 	rm -f .defcfg
@@ -433,7 +434,7 @@ realclean:
 
 veryclean: realclean
 	@$(call print_start,"","Cleaning ...")
-	rm -rf minz/_build/ qemu/src/ musl/build/local/x86_64-linux-musl/obj_glib/ #RAF, TODO
+	rm -rf minz/_build/ qemu/src/
 	for dir in kdev usrl prnd $(LNXPATH); do $(MAKELNX) -C $$dir $@ ||:; done
 # Call zig veryclean
 	make -C zig $@
@@ -506,7 +507,7 @@ _buildemu: qemu/output/$(QBIN)
 
 buildsys: _toolchain
 	@$(call print_start,"","")
-	for tg in glib _bzImage _busybox miniz kdev/$(KMOD) rngtest; do \
+	for tg in _bzImage _busybox miniz kdev/$(KMOD) rngtest; do \
 	  $(MAKELNX) $$tg || exit 1; done
 	@$(call print_stop)
 

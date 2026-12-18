@@ -254,7 +254,9 @@ if [ ! -x $qbin ] ; then
   echo "Fix the linking stage and repeat ..."
   echo
   CFLAGS="-s"
-  LDFLAGS="-no-pie"
+  LDFLAGS="-no-pie -falign-functions=32"
+# w/ lto 7272 KB in 31s, w/o 7272 in 26s,
+if false; then
   for i in open stat; do
     LDFLAGS="$LDFLAGS -Wl,--defsym,${i}64=$i -Wl,--defsym,f${i}64=f$i"
   done
@@ -271,6 +273,9 @@ if [ ! -x $qbin ] ; then
       LDFLAGS="$LDFLAGS -Wl,--defsym=${i}${j}_=mz_${i}${j}"
     done; done
   fi
+else
+  LDFLAGS="$LDFLAGS -Wl,../glibc-musl-fix.lds"
+fi
   sed -e "s,/[^ ]*/lib[^ ]*\.so,,g" -e "s, -lutil,," -e "s, -lm,," \
       -e "s, -pthread,," -e "s, -lz,," -i $qbin.rsp
   cmd="${CC:-cc} $CFLAGS $LDFLAGS @$qbin.rsp"

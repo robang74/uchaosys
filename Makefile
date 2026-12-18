@@ -287,7 +287,7 @@ bbox/.conf: bbox/.config
 	@$(call print_stop)
 	touch $@
 
-bbox/busybox.elf: bbox/.config | bbox/.conf $(OUTPUT)/.done
+bbox/busybox.elf: | bbox/.conf $(OUTPUT)/.done
 	rm -f $@
 	@$(call print_start,"","")
 	$(MAKELNX) -C bbox busybox
@@ -483,7 +483,7 @@ qemu_todo_4: | qemu/src/.done
 qemu_todo:
 	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
 
-make_qemu_bin:
+make_qemu_bin: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")
 	cd qemu && rm -f output/$(QBIN) && sh make.sh
 	sh zcmd/uzpack.sh -9 qemu/output/$(QBIN) $(QBIN).uzp
@@ -491,15 +491,12 @@ make_qemu_bin:
 	touch $@
 	@$(call print_stop)
 
-qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
-	@test -e $@ || $(MAKELNX) make_qemu_bin
+qemu/output/$(QBIN): make_qemu_bin
 
-virt/.done: | virt/$(QBIN)
-	@$(call print_start,"","")
-	$(MAKELNX) install
+virt/.done: install
 	touch $@
 
-_buildemu: virt/.done | $(KIMG) kdev/$(KMOD)
+_buildemu: qemu/output/$(QBIN)
 	@$(call print_stop)
 
 buildemu: buildsys

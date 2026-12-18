@@ -218,7 +218,7 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_stop)
 	touch $@
 
-$(MUSLTGZ): | $(OUTPUT)/.done musl/build/lib/libglib-2.0.a
+$(MUSLTGZ): | $(OUTPUT)/.done
 	@$(call print_start,"","")
 	tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
 	@echo
@@ -429,7 +429,7 @@ realclean:
 
 veryclean: realclean
 	@$(call print_start,"","Cleaning ...")
-	rm -rf minz/_build/ qemu/src/ musl/build/local/x86_64-linux-musl/obj_glib/ #RAF, TODO
+	rm -rf minz/_build/ qemu/src/
 	for dir in kdev usrl prnd $(LNXPATH); do $(MAKELNX) -C $$dir $@ ||:; done
 # Call zig veryclean
 	make -C zig $@
@@ -508,7 +508,7 @@ _buildemu: qemu/output/$(QBIN)
 
 buildsys: _toolchain
 	@$(call print_start,"","")
-	for tg in glib _bzImage _busybox miniz kdev/$(KMOD) rngtest; do \
+	for tg in _bzImage _busybox miniz kdev/$(KMOD) rngtest; do \
 	  $(MAKELNX) $$tg || exit 1; done
 	@$(call print_stop)
 

@@ -215,7 +215,7 @@ if [ "$ld_glib" = "" ]; then
 fi
 LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie $LIBA"
 
-if [ "${1:-}" != "noconfig" ]; then
+if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   CFLAGS="" LDFLAGS="" time -p ../$src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \
@@ -235,7 +235,7 @@ if [ "${1:-}" != "noconfig" ]; then
     --disable-zstd --disable-lzo --disable-bzip2 \
     --disable-docs --disable-tools --disable-guest-agent \
     --extra-cflags="$CFLAGS -D_DISABLE_CXL -D_DISABLE_RUNAS" \
-    --extra-ldflags="$LDFLAGS -static" || exit $?
+    --extra-ldflags="-Wl,$PWD/../glibc-musl-fix.lds $LDFLAGS -static" || exit $?
 fi
 
 ################################################################################

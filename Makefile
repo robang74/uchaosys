@@ -431,7 +431,7 @@ realclean:
 
 veryclean: realclean
 	@$(call print_start,"","Cleaning ...")
-	rm -rf minz/_build/ qemu/src/
+	rm -rf minz/_build/ qemu/src/ musl/build/local/x86_64-linux-musl/obj_glib/ #RAF, TODO
 	for dir in kdev usrl prnd $(LNXPATH); do $(MAKELNX) -C $$dir $@ ||:; done
 # Call zig veryclean
 	make -C zig $@
@@ -502,7 +502,7 @@ qemu/output/$(QBIN):
 _buildemu: qemu/output/$(QBIN)
 	@$(call print_stop)
 
-buildemu: buildsys
+buildemu: _toolchain
 	@$(call print_start,"","")
 	@$(MAKELNX) _buildemu
 	@$(call print_stop)

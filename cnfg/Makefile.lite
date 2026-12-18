@@ -97,16 +97,22 @@ FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG)
 FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvx
 FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET)
 
-NINJIA := ninjia -j$(NCPU)
+NINJA := ninja -j$(NCPU)
 MESON  := $(OUTPUT)/bin/meson.pyz
 
-FULL_GLIB_CONFIG = --prefix= --host=$(TARGET)    \
-  --with-sysroot=$(SYSROOT) --buildtype=release   \
-  -Ddocumentation=false -Dintrospection=disabled   \
-  -Dgio=disabled -Dtests=false -Dman-pages=disabled \
-  -Dselinux=disabled -Dxattr=false -DHAVE_DECL_BASENAME=0
-
-# --cross-file=cross_musl.txt \
+FULL_GLIB_CONFIG = --prefix=$(OUTPUT) --buildtype=release \
+ --prefer-static --optimization 2 -Dxattr=false \
+ --cross-file=$(CURDIR)/musl-cross.ini -Dselinux=disabled \
+ -Ddocumentation=false -Dintrospection=disabled \
+ -Dtests=false -Dman-pages=disabled --strip \
+ -Dlibffi:ffi-debug=false -Dlibffi:doc=false \
+ -Dlibffi:ffi-build-versioned=false -Dlibffi:tests=false \
+ -Dpcre2:grep=false -Dpcre2:jit=disabled \
+ -Dpcre2:jit_sealloc=disabled -Dpcre2:test=false \
+ -Dsysprof:gtk=false -Dsysprof:libsysprof=false \
+ -Dsysprof:sysprofd=none -Dsysprof:help=false \
+ -Dsysprof:libunwind=true -Dsysprof:tools=false \
+ -Dsysprof:tests=false -Dsysprof:examples=false
 
 ifneq ($(NATIVE),)
 HOST:=$(TARGET)
@@ -172,7 +178,7 @@ musl: obj_musl/.lc_built
 
 toolchain: gcc binutils
 
-extra-libs: zlib pcre2
+extra-libs: zlib pcre2 # glib
 
 install-toolchain: install-gcc install-binutils
 
@@ -330,13 +336,15 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" # DESTDIR=$(CURDIR)/obj_sysroot install
 	touch $@
 
-obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers
-	touch obj_glib/cross_musl.txt
-	cd obj_glib && $(MESON) setup --buildtype release --prefer-static --strip --optimization 1 --includedir $(OUTPUT)/include/ . ../src_glib
+obj_glib/.lc_configured: install-meson | obj_glib src_glib obj_sysroot/.lc_headers
+	#printf "[properties]\nskip_sanity_check = true\n" > musl-cross.ini
+	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ ../../../glib-2.88.0/.gitlab-ci
+	chmod +x ../../../glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
+	cd obj_glib && $(MESON) setup $(FULL_GLIB_CONFIG) --includedir $(OUTPUT)/include/ . ../src_glib
 	touch $@
 
 obj_glib/.lc_built: obj_glib/.lc_configured
-	$(NINJIA) -C obj_glib
+	$(NINJA) -C obj_glib
 	touch $@
 
 obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built
@@ -368,7 +376,7 @@ install-pcre2: | obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
 
 install-glib: install-meson | obj_glib/.lc_built
-	$(NINJIA) -C obj_glib DESTDIR=$(DESTDIR)$(OUTPUT) install
+	$(NINJA) -C obj_glib DESTDIR=$(DESTDIR)$(OUTPUT) install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

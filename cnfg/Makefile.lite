@@ -5,6 +5,7 @@
 #
 
 NCPU   ?= $(shell nproc 2>/dev/null || echo 1)
+TOPDIR := $(shell realpath $(CURDIR)/../../..)
 OUTPUT := $(CURDIR)/output
 
 BINUTILS_SRCDIR = BINUTILS_SRCDIR_not_set
@@ -112,7 +113,9 @@ FULL_GLIB_CONFIG = --prefix=$(OUTPUT) --buildtype=release \
  -Dsysprof:gtk=false -Dsysprof:libsysprof=false \
  -Dsysprof:sysprofd=none -Dsysprof:help=false \
  -Dsysprof:libunwind=true -Dsysprof:tools=false \
- -Dsysprof:tests=false -Dsysprof:examples=false
+ -Dsysprof:tests=false -Dsysprof:examples=false \
+ -Dtests=false -Dman-pages=disabled \
+ --includedir $(OUTPUT)/include/
 
 ifneq ($(NATIVE),)
 HOST:=$(TARGET)
@@ -336,11 +339,15 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" # DESTDIR=$(CURDIR)/obj_sysroot install
 	touch $@
 
+PKG_CONFIG_LIBDIR := $(TOPDIR)/output/x86_64-linux-musl/lib/pkgconfig/
+PKG_CONFIG_PATH := $(TOPDIR)/output/x86_64-linux-musl/bin/
+PKG_CONFIG := pkg-config
+
 obj_glib/.lc_configured: install-meson | obj_glib src_glib obj_sysroot/.lc_headers
-	#printf "[properties]\nskip_sanity_check = true\n" > musl-cross.ini
-	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ ../../../glib-2.88.0/.gitlab-ci
-	chmod +x ../../../glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
-	cd obj_glib && $(MESON) setup $(FULL_GLIB_CONFIG) --includedir $(OUTPUT)/include/ . ../src_glib
+	sed -e "s,OUTPUT,$(TOPDIR)/output," $(TOPDIR)/../cnfg/glib-musl-cross.ini >musl-cross.ini
+	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ $(TOPDIR)/glib-2.88.0/.gitlab-ci
+	chmod +x $(TOPDIR)/glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
+	cd obj_glib; PKG_CONFIG_LIBDIR=$(PKG_CONFIG_LIBDIR) $(MESON) setup --reconfigure $(FULL_GLIB_CONFIG) . ../src_glib # -fPIC
 	touch $@
 
 obj_glib/.lc_built: obj_glib/.lc_configured

@@ -26,6 +26,7 @@ __attribute__((weak)) struct cpu_features _dl_x86_cpu_features;
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <syslog.h>
 #include <sys/syscall.h>
 #include <errno.h>
 
@@ -153,5 +154,57 @@ weakinline
 int __vsnprintf_chk(char *s, size_t maxlen, int flag,
   size_t slen, const char *format, va_list ap) {
     return vsnprintf(s, maxlen, format, ap);
+}
+
+/* Fortify checks mapping to standard functions */
+size_t __read_chk(int fd, void *buf, size_t nbytes, size_t buflen) {
+    if (nbytes > buflen) abort();
+    return read(fd, buf, nbytes);
+}
+
+char *__getcwd_chk(char *buf, size_t size, size_t buflen) {
+    if (size > buflen) abort();
+    return getcwd(buf, size);
+}
+
+char *__strncpy_chk(char *dest, const char *src, size_t n, size_t destlen) {
+    if (n > destlen) abort();
+    return strncpy(dest, src, n);
+}
+
+void __syslog_chk(int priority, int flag, const char *format, ...) {
+    va_list ap;
+    va_start(ap, format);
+    vsyslog(priority, format, ap);
+    va_end(ap);
+}
+
+int ftruncate64(int fd, off_t length) {
+    return ftruncate(fd, length);
+}
+
+/* C23 compatibility aliases pointing to standard functions */
+long __isoc23_strtol(const char *nptr, char **endptr, int base) {
+    return strtol(nptr, endptr, base);
+}
+
+unsigned long __isoc23_strtoul(const char *nptr, char **endptr, int base) {
+    return strtoul(nptr, endptr, base);
+}
+
+long long __isoc23_strtoll_l(const char *nptr, char **endptr, int base, void *loc) {
+    return strtoll(nptr, endptr, base);
+}
+
+unsigned long long __isoc23_strtoull_l(const char *nptr, char **endptr, int base, void *loc) {
+    return strtoull(nptr, endptr, base);
+}
+
+int __isoc23_fscanf(FILE *stream, const char *format, ...) {
+    va_list ap;
+    va_start(ap, format);
+    int ret = vfscanf(stream, format, ap);
+    va_end(ap);
+    return ret;
 }
 

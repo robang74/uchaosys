@@ -381,20 +381,24 @@ $(CPIOTMP)/.done: | bbox/busybox.elf kdev/$(KMOD) usrl/uchaosbox zcmd/uzpack
 	ln -sf busybox $(CPIOTMP)/bin/sh
 	touch $@
 
-virt/initramfs.cpio.gz: | $(CPIOTMP)/.done $(VDIR)/start.sh
+$(VDIR)/initramfs.cpio.gz: | $(CPIOTMP)/.done $(VDIR)/start.sh
 	@$(call print_start,"","")
 	mkdir -p $(VDIR) &&	cd $(VDIR) && sh start.sh -U
 #	(cd $(CPIOTMP) && find . -print0 | cpio --null -ov --format=newc 2>/dev/null) | $(GZIP) -1c > $@
 	@$(call print_size,$@,k,KB)
 	@$(call print_stop)
 
-install: virt/initramfs.cpio.gz | $(KIMG) qemu/output/$(QBIN)
-	@$(call print_start,"","")
-	mkdir -p $(VDIR)
+$(VDIR)/$(KIMG): $(KIMG)
 	cp -alLf $(KIMG) $(VDIR)/
+
+$(VDIR)/$(QBIN): qemu/output/$(QBIN)
 	cp -alf qemu/output/* $(VDIR)/
-	cd $(VDIR) && sh start.sh -U
-	@echo
+
+$(VDIR)/.done:
+	@$(MAKELNX) $(VDIR)/$(KIMG)
+	@$(MAKELNX) $(VDIR)/$(QBIN)
+	@$(MAKELNX) $(VDIR)/initramfs.cpio.gz
+	touch $@
 
 glib:
 	@$(call print_start,"","")
@@ -471,6 +475,7 @@ qemu/src/.done: | .sync
 	@$(call print_start,"","")
 	cd qemu && sh make.sh sources
 	@$(call print_stop)
+	touch $@
 
 qemu_todo_1: | $(MUSLTGZ)
 
@@ -491,10 +496,8 @@ make_qemu_bin: qemu_todo | zcmd/uzpack
 	touch $@
 	@$(call print_stop)
 
-qemu/output/$(QBIN): make_qemu_bin
-
-virt/.done: install
-	touch $@
+qemu/output/$(QBIN):
+	@$(MAKELNX) make_qemu_bin
 
 _buildemu: qemu/output/$(QBIN)
 	@$(call print_stop)
@@ -519,23 +522,19 @@ buildall: .sync
 # targets: qemu related ////////////////////////////////////////////////////////
 .PHONY: qemutest qemurset runqemu
 
-virt/$(QBIN): _buildemu
-
-virt/bzImage: _bzImage
-
 qemurset:
 	@$(call print_start,"","")
 	rm -rf $(CPIOTMP)/virt $(CPIOTMP)/.done
 	$(MAKELNX) install
 
-qemutest: | $(CPIOTMP)/.done virt/.done
+qemutest: | $(VDIR)/.done
 	@$(call print_start,"","Prepare and start a self-hosting KVM")
 	rm -rf $(CPIOTMP)/virt/
 	sh cpio.sh -c
 	cp -arf virt/ $(CPIOTMP)/
 	cd virt && $(ENV_VARS) KARGS="UCTEST=9" sh start.sh -uqm64 -M q35
 
-runqemu: | $(CPIOTMP)/.done virt/.done
+runqemu: | $(VDIR)/.done
 	@$(call print_start,"","Prepare and start the KVM 64MB machine")
 	cd virt && $(ENV_VARS) sh start.sh -qm64 -M q35
 

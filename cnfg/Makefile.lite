@@ -94,9 +94,9 @@ FULL_GCC_CONFIG = --enable-languages=c,c++ \
 	--enable-initfini-array \
 	--enable-libstdcxx-time=rt
 
-FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG)
-FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvxs
-FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET)
+FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG) --disable-fortify
+FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvxs --disable-fortify
+FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET) --disable-fortify
 
 NINJA := ninja -j$(NCPU)
 MESON  := $(TOPDIR)/output/bin/meson.pyz
@@ -108,10 +108,10 @@ FULL_GLIB_CONFIG = --prefix=$(TOPDIR)/output --buildtype=release \
  -Dtests=false -Dman-pages=disabled --strip \
  -Dlibffi:ffi-debug=false -Dlibffi:doc=false \
  -Dlibffi:ffi-build-versioned=false -Dlibffi:tests=false \
- -Dpcre2:grep=false -Dpcre2:jit=disabled \
+ -Dpcre2:grep=false -Dpcre2:jit=disabled -Dglib_debug=disabled \
  -Dpcre2:jit_sealloc=disabled -Dpcre2:test=false \
  -Dsysprof:gtk=false -Dsysprof:libsysprof=false \
- -Dsysprof:sysprofd=none -Dsysprof:help=false \
+ -Dsysprof:sysprofd=none -Dsysprof:help=false -Dglib_checks=false \
  -Dsysprof:libunwind=false -Dsysprof:tools=false \
  -Dsysprof:tests=false -Dsysprof:examples=false \
  -Ddefault_library=static -Dinstalled_tests=false \
@@ -351,7 +351,7 @@ obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	   > musl-cross.ini
 	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ $(TOPDIR)/glib-2.88.0/.gitlab-ci
 	chmod +x $(TOPDIR)/glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
-	cd obj_glib; PKG_CONFIG_LIBDIR=$(PKG_CONFIG_LIBDIR) $(MESON) setup \
+	cd obj_glib; PKG_CONFIG_LIBDIR=$(PKG_CONFIG_LIBDIR) CFLAGS="-D_FORTIFY_SOURCE=0" $(MESON) setup \
 	    $(FULL_GLIB_CONFIG) . ../src_glib # -fPIC
 	touch $@
 

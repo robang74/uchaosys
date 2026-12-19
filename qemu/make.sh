@@ -31,6 +31,7 @@ qbin="qemu-system-$ARCH"
   xppe="-pipe"                 # usually faster in compiling  but not always
   xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
   fixo="glibc-musl-fix"        # unset to not use the "frankenstein" approach
+  npie="-no-pie"               # non relocable (address predicatable) executable
   ldck="ies"                   # set to "yes" for the option of check @.rbs
 # ============================================================================ #
 
@@ -91,7 +92,7 @@ cp -af minikvm.mak $src_dir/configs/devices/x86_64-softmmu/ || exit 1
 
 path="$(realpath $PWD/../musl/output)"
 export PATH="$path/bin:$path/$ARCH/bin:$PATH"
-CFLAGS="-O1 -march=x86-64-v3 -falign-functions=32 $xppe $EXTRA_CFLAGS"
+CFLAGS="-O1 -march=x86-64-v3 $xppe $EXTRA_CFLAGS"
 export CFLAGS="$CFLAGS -fdata-sections -ffunction-sections -fno-stack-protector"
 LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries $xppe"
 export LDFLAGS="$LDFLAGS -Wl,--gc-sections -falign-functions=32"
@@ -204,7 +205,7 @@ LIBA="$LIBA $top_dir/$bld_dir/$luc.a"
 ################################################################################
 
 cd $bld_dir
-CFLAGS="$CFLAGS -I$PWD $xlto -no-pie"
+CFLAGS="$CFLAGS -I$PWD $xlto $npie"
 hd="/usr/include"; cp $hd/zlib.h $hd/zconf.h . || exit 1
 
 printf "\nStatic libraries found:\n"
@@ -216,7 +217,12 @@ fi
 LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
-  CFLAGS="" LDFLAGS="" time -p ../$src_dir/configure -j$ncpu \
+  echo ">>> LDFLAGS: $LDFLAGS "
+  _top_dir=$(realpath $top_dir)
+  _src_dir=$(realpath ../$src_dir)
+  _lib_dir="$_top_dir/musl/output/lib"
+  PKG_CONFIG_LIBDIR="$_lib_dir"
+  CFLAGS="" LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \
     --without-default-devices \
@@ -254,7 +260,7 @@ if [ ! -x $qbin ] ; then
   echo "Fix the linking stage and repeat ..."
   echo
   CFLAGS="-s"
-  LDFLAGS="-no-pie -falign-functions=32"
+  LDFLAGS="-falign-functions=32 $npie"
 # w/ lto 7272 KB in 31s, w/o 7272 in 26s,
 if false; then
   for i in open stat; do
@@ -293,7 +299,7 @@ cd $bld_dir
 #opts="--strip-all --remove-section=.comment --remove-section=.note"
 ${STRIP:-strip} ${opt:--s} $qbin -o $dst_dir/$qbin
 ( cd ../$src_dir/pc-bios && cp -alf $roms $dst_dir )
-ln -sf bios-microvm.bin $dst_dir/bios-256k.bin 
+ln -sf bios-microvm.bin $dst_dir/bios-256k.bin
 chmod -x $dst_dir/*.rom
 
 echo

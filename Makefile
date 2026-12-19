@@ -395,7 +395,7 @@ $(VDIR)/.done:
 
 musl/build/lib/libglib-2.0.a:
 	@$(call print_start,"","")
-	$(MAKELNX) -C musl glib
+	$(MAKELNX) -C musl glib -j$(NCPU)
 
 glib: musl/build/lib/libglib-2.0.a
 
@@ -504,12 +504,6 @@ buildsys: _toolchain
 	@$(call print_stop)
 
 _buildemu: qemu/output/$(QBIN)
-	@$(call print_stop)
-
-buildsys: _toolchain
-	@$(call print_start,"","")
-	for tg in _bzImage _busybox miniz kdev/$(KMOD) rngtest; do \
-	  $(MAKELNX) $$tg || exit 1; done
 	@$(call print_stop)
 
 buildemu: buildsys

@@ -114,7 +114,7 @@ LIBA=""
 glib="/usr/lib/${ARCH}-linux-gnu"
 mlib="/usr/lib/${ARCH}-linux-musl"
 for i in $ld_libz $ld_glib; do # util pthread pcre2-8
-  LIBA="$LIBA "$(find $path/ $mlib $glib -name lib$i.a | head -n1)
+  LIBA="$LIBA "$(find $path/ $mlib $glib -name lib$i.a 2>&-| head -n1)
 done
 
 if [ ! -n "$ld_libz" ]; then
@@ -235,7 +235,7 @@ if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
     --disable-zstd --disable-lzo --disable-bzip2 \
     --disable-docs --disable-tools --disable-guest-agent \
     --extra-cflags="$CFLAGS -D_DISABLE_CXL -D_DISABLE_RUNAS" \
-    --extra-ldflags="-Wl,$PWD/../glibc-musl-fix.lds $LDFLAGS -static" || exit $?
+    --extra-ldflags="$LDFLAGS -Wl,$PWD/../glibc-musl-fix.lds -static" || exit $?
 fi
 
 ################################################################################

@@ -210,7 +210,7 @@ copysrc:
 	@echo
 
 # target: toolchain ////////////////////////////////////////////////////////////
-.PHONY: toolchain _toolchain
+.PHONY: toolchain storage restore
 
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
@@ -218,19 +218,30 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_stop)
 	touch $@
 
-$(MUSLTGZ): | $(OUTPUT)/.done
+X86_DIR := x86_64-linux-musl
+
+$(MUSLTGZ):
 	@$(call print_start,"","")
+	# RAF,TODO: this might be resolved by DEST= install
+	cd $(OUTPUT) && test -d $(X86_DIR) \
+	&& tar -C $(X86_DIR) -c . | tar -x \
+	&& rm -rf $(X86_DIR) && ln -sf . $(X86_DIR)
 	tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
 	@echo
 	@$(call print_size,$(OUTPUT)/,m,MB)
 	@$(call print_size,$@,m,MB)
 	@echo
 
-_toolchain: musl/.conf bbox/.config $(KDIR)/.config | $(MUSLTGZ)
-
-toolchain:
+toolchain: musl/.conf bbox/.config $(KDIR)/.config
 	@$(call print_start,"","")
-	@$(MAKELNX) _toolchain
+	@make storage
+	@$(call print_stop)
+
+storage: | $(MUSLTGZ)
+
+restore: | $(MUSLTGZ)
+	@$(call print_start,"","")
+	tar -xvzf $(MUSLTGZ)
 	@$(call print_stop)
 
 # target: bzImage //////////////////////////////////////////////////////////////
@@ -343,7 +354,7 @@ uchaos: | $(LNXPATH) kdev/$(KMOD) usrl/uchaosbox
 # target: rngtest //////////////////////////////////////////////////////////////
 .PHONY: rngtest
 
-prnd/RNG_test: | .sync $(MUSLTGZ)
+prnd/RNG_test: | $(MUSLTGZ)
 	@$(call print_start,"","")
 	[ ! -e $@.wasm ] || $(MAKE) -C prnd distclean
 	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test -j$(NCPU)
@@ -486,7 +497,7 @@ qemu_todo_4: | qemu/src/.done
 qemu_todo:
 	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
 
-make_qemu_bin: qemu_todo | zcmd/uzpack
+qemu: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")
 	cd qemu && rm -f output/$(QBIN) && sh make.sh
 	sh zcmd/uzpack.sh -9 qemu/output/$(QBIN) $(QBIN).uzp
@@ -495,9 +506,9 @@ make_qemu_bin: qemu_todo | zcmd/uzpack
 	@$(call print_stop)
 
 qemu/output/$(QBIN):
-	@$(MAKELNX) make_qemu_bin
+	@$(MAKELNX) qemu
 
-buildsys: _toolchain
+buildsys: | $(MUSLTGZ)
 	@$(call print_start,"","")
 	for tg in _bzImage _busybox minz/.done kdev/$(KMOD) rngtest; do \
 	  $(MAKELNX) $$tg || exit 1; done

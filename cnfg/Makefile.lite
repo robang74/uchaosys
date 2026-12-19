@@ -129,6 +129,12 @@ TARGET_CANON = $(shell cd $(GCC_SRCDIR) && ./config.sub $(TARGET))
 BUILD = $(GUESS)$(if $(subst $(TARGET_CANON),,$(GUESS)),,xx)
 endif
 
+CC_LD_RAF_OPTS := -O1 -g0 -s -pipe -falign-functions=32 -march=x86-64-v3
+CC_LD_RAF_OPTS += -D_DISABLE_CXL -D_DISABLE_RUNAS -D_FORTIFY_SOURCE=0 # -no-pie
+CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
+CC_LD_RAF_OPTS += -fdata-sections -ffunction-sections -Wl,--gc-sections
+CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt # -fPIC
+
 ifeq ($(HOST),)
 SYSROOT = /$(TARGET)
 FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(BUILD)
@@ -153,14 +159,14 @@ obj_gcc/.lc_built: | obj_sysroot/.lc_libs obj_sysroot/.lc_headers
 obj_gcc/.lc_configured: obj_binutils/.lc_built
 else
 SYSROOT = /
-FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(HOST)
+FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(HOST) 
 FULL_GCC_CONFIG += --build=$(BUILD) --host=$(HOST)
 MUSL_VARS =
 endif
 
 # Activate colors
-CFLAGS += -fdiagnostics-color=always
-CXXFLAGS += -fdiagnostics-color=always
+CFLAGS += -fdiagnostics-color=always $(CC_LD_RAF_OPTS)
+CXXFLAGS += -fdiagnostics-color=always $(CC_LD_RAF_OPTS)
 
 ifeq ($(TARGET),) ##############################################################
 
@@ -351,8 +357,8 @@ obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	   > musl-cross.ini
 	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ $(TOPDIR)/glib-2.88.0/.gitlab-ci
 	chmod +x $(TOPDIR)/glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
-	cd obj_glib; PKG_CONFIG_LIBDIR=$(PKG_CONFIG_LIBDIR) CFLAGS="-D_FORTIFY_SOURCE=0" $(MESON) setup \
-	    $(FULL_GLIB_CONFIG) . ../src_glib # -fPIC
+	cd obj_glib; PKG_CONFIG_LIBDIR=$(PKG_CONFIG_LIBDIR) CFLAGS="$(CC_LD_RAF_OPTS)" \
+	    LDFLAGS="$(CC_LD_RAF_OPTS)" $(MESON) setup $(FULL_GLIB_CONFIG) . ../src_glib
 	touch $@
 
 obj_glib/.lc_built: | obj_glib/.lc_configured

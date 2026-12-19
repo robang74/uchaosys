@@ -31,7 +31,7 @@ qbin="qemu-system-$ARCH"
   xppe="-pipe"                 # usually faster in compiling  but not always
   xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
   fixo="glibc-musl-fix"        # unset to not use the "frankenstein" approach
-  npie="-no-pie"               # non relocable (address predicatable) executable
+# npie="-no-pie"  # -fPIC      # non relocable (address predicatable) executable
   ldck="ies"                   # set to "yes" for the option of check @.rbs
 # ============================================================================ #
 
@@ -92,7 +92,7 @@ cp -af minikvm.mak $src_dir/configs/devices/x86_64-softmmu/ || exit 1
 
 path="$(realpath $PWD/../musl/output)"
 export PATH="$path/bin:$path/$ARCH/bin:$PATH"
-CFLAGS="-O1 -march=x86-64-v3 $xppe $EXTRA_CFLAGS"
+CFLAGS="-O2 -march=x86-64-v3 $xppe $EXTRA_CFLAGS"
 export CFLAGS="$CFLAGS -fdata-sections -ffunction-sections -fno-stack-protector"
 LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries $xppe"
 export LDFLAGS="$LDFLAGS -Wl,--gc-sections -falign-functions=32"
@@ -141,6 +141,8 @@ if [ -r "$fixo.c" ]; then
   set +e
 fi
 
+# RAF, TODO: qemu already compiles subproject like prce and slirp
+#
 # slirp is for user-emulated network, while vhost is for the passtrough:
 # - user-mode networking (stack TCP/IP emulated by QEMU)
 # - kernel-level acceleration (passthrough-like via TAP)
@@ -217,12 +219,11 @@ fi
 LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
-  echo ">>> LDFLAGS: $LDFLAGS "
-  _top_dir=$(realpath $top_dir)
+  _top_dir=$(realpath $top_dir/..)
   _src_dir=$(realpath ../$src_dir)
   _lib_dir="$_top_dir/musl/output/lib"
-  PKG_CONFIG_LIBDIR="$_lib_dir"
-  CFLAGS="" LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
+  printf "\n>>> PWD: $PWD\n>>> $_lib_dir\n>>> LDFLAGS: $LDFLAGS\n\n"
+  PKG_CONFIG_LIBDIR="$_lib_dir/pkgconfig" CFLAGS="" LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \
     --without-default-devices \
@@ -236,6 +237,7 @@ if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
     --enable-slirp \
     --enable-fdt \
     --enable-linux-user \
+    --disable-qom-cast-debug \
     --disable-attr --disable-cap-ng \
     --disable-tcg-interpreter --disable-auth-pam \
     --disable-zstd --disable-lzo --disable-bzip2 \

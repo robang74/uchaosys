@@ -133,7 +133,7 @@ CC_LD_RAF_OPTS := -O1 -g0 -s -pipe -falign-functions=32 -march=x86-64-v3
 CC_LD_RAF_OPTS += -D_DISABLE_CXL -D_DISABLE_RUNAS -D_FORTIFY_SOURCE=0 # -no-pie
 CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
 CC_LD_RAF_OPTS += -fdata-sections -ffunction-sections -Wl,--gc-sections
-CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt # -fPIC
+CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -fPIC
 
 ifeq ($(HOST),)
 SYSROOT = /$(TARGET)
@@ -357,12 +357,13 @@ obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	   > musl-cross.ini
 	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ $(TOPDIR)/glib-2.88.0/.gitlab-ci
 	chmod +x $(TOPDIR)/glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
-	cd obj_glib; PKG_CONFIG_LIBDIR=$(PKG_CONFIG_LIBDIR) CFLAGS="$(CC_LD_RAF_OPTS)" \
-	    LDFLAGS="$(CC_LD_RAF_OPTS)" $(MESON) setup $(FULL_GLIB_CONFIG) . ../src_glib
+	cd obj_glib; PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" CFLAGS="$(CC_LD_RAF_OPTS)" \
+	    LDFLAGS="$(CC_LD_RAF_OPTS)" DESTDIR="$(TOPDIR)/output/" $(MESON) setup \
+	    $(FULL_GLIB_CONFIG) . ../src_glib
 	touch $@
 
 obj_glib/.lc_built: | obj_glib/.lc_configured
-	$(NINJA) -C obj_glib install
+	DESTDIR="$(TOPDIR)/output/" $(NINJA) -C obj_glib install
 	touch $@
 
 obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built
@@ -388,7 +389,7 @@ install-pcre2: | obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
 
 install-glib: | obj_glib/.lc_built
-	cp -alf obj_glib/glib/libglib-2.0.a $(TOPDIR)/output/lib
+	#cp -alf obj_glib/glib/libglib-2.0.a $(TOPDIR)/output/lib
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

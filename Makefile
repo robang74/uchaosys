@@ -64,7 +64,7 @@ define print_size
 endef
 
 define print_line
-	echo "$2 $1 $(shell date +%s) $2 "$@": "$^ | tee -a $(MAKELOG)
+	echo "$2 $1 $(shell date +%s) $2 $@: $^" | tee -a $(MAKELOG)
 endef
 
 define print_start
@@ -219,29 +219,34 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	touch $@
 
 X86_DIR := x86_64-linux-musl
+BLD_DIR := musl/build/local/x86_64-linux-musl
+INCLUDS := gcc/gcc musl/obj sysroot
 
-$(MUSLTGZ):
+$(MUSLTGZ): $(OUTPUT)/.done
+	@make storage
+
+toolchain: musl/.conf bbox/.config $(KDIR)/.config
+	@$(call print_start,"","")
+	@make $(MUSLTGZ)
+	@$(call print_stop)
+
+storage:
 	@$(call print_start,"","")
 	# RAF,TODO: this might be resolved by DEST= install
-	cd $(OUTPUT) && test -d $(X86_DIR) \
-	&& tar -C $(X86_DIR) -c . | tar -x \
-	&& rm -rf $(X86_DIR) && ln -sf . $(X86_DIR)
+	cd $(OUTPUT) && test -L $(X86_DIR) \
+	|| { tar -C $(X86_DIR) -c . | tar -x \
+	  && rm -rf $(X86_DIR) && ln -sf . $(X86_DIR); }
+	for d in $(INCLUDS); do cp -arf $(BLD_DIR)/obj_$$d/include $(OUTPUT); done
 	tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
 	@echo
 	@$(call print_size,$(OUTPUT)/,m,MB)
 	@$(call print_size,$@,m,MB)
 	@echo
 
-toolchain: musl/.conf bbox/.config $(KDIR)/.config
-	@$(call print_start,"","")
-	@make storage
-	@$(call print_stop)
-
-storage: | $(MUSLTGZ)
-
-restore: | $(MUSLTGZ)
-	@$(call print_start,"","")
-	tar -xvzf $(MUSLTGZ)
+restore:
+	@$(call print_start,"","Wait for $(MUSLTGZ) restoring...")
+	$(GZIP) -dc $(MUSLTGZ) | tar -xC musl
+	touch $(SDIR)/.done $(OUTPUT)/.done musl/.conf
 	@$(call print_stop)
 
 # target: bzImage //////////////////////////////////////////////////////////////

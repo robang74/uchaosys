@@ -32,6 +32,7 @@ qbin="qemu-system-$ARCH"
   xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
   fixo="glibc-musl-fix"        # unset to not use the "frankenstein" approach
 # npie="-no-pie"  # -fPIC      # non relocable (address predicatable) executable
+  npie=${npie:--fPIC}          # otherwise use -fPIC for static linking .so
   ldck="ies"                   # set to "yes" for the option of check @.rbs
 # ============================================================================ #
 
@@ -210,7 +211,7 @@ cd $bld_dir
 CFLAGS="$CFLAGS -I$PWD $xlto $npie"
 hd="/usr/include"; cp $hd/zlib.h $hd/zconf.h . || exit 1
 
-printf "\nStatic libraries found:\n"
+printf "\n>>> Static libraries found:\n"
 prnt $LIBA #read -p "param 1: $1" key
 echo
 if [ "$ld_glib" = "" ]; then
@@ -222,7 +223,7 @@ if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   _top_dir=$(realpath $top_dir/..)
   _src_dir=$(realpath ../$src_dir)
   _lib_dir="$_top_dir/musl/output/lib"
-  printf "\n>>> PWD: $PWD\n>>> $_lib_dir\n>>> LDFLAGS: $LDFLAGS\n\n"
+  printf ">>> PWD: $PWD\n>>> $_lib_dir\n>>> LDFLAGS: $LDFLAGS\n\n"
   PKG_CONFIG_LIBDIR="$_lib_dir/pkgconfig" CFLAGS="" LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \

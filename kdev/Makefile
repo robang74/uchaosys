@@ -78,15 +78,15 @@ urng: $(TARGETS)
 dist: all
 	@echo "Stripping debug symbols from uchaos_dev.ko..."
 	strip --strip-debug $(KO_FILE)
-#	@echo "Compressing with gzip -9 ... "
-#	gzip -9 -c $(KO_FILE) > $(KO_FILE).gz
 	@printf "Final size: \n"
 	@du -b $(KO_FILE) uckaos umkaos | tr '\t' ' ' | sed -e "s/^/  /"
 	@echo
 
 sign: all
 	@echo "Signing the kernel module requires root priviledges"
-	sudo /usr/src/linux-headers-$(KERNVER)/scripts/sign-file sha256 /var/lib/shim-signed/mok/MOK.priv /var/lib/shim-signed/mok/MOK.der $(KO_FILE) && modinfo $(KO_FILE)
+	sudo /usr/src/linux-headers-$(KERNVER)/scripts/sign-file sha256 \
+	    /var/lib/shim-signed/mok/MOK.priv /var/lib/shim-signed/mok/MOK.der \
+	    $(KO_FILE) && modinfo $(KO_FILE)
 	@echo ""
 	@echo "The signature is valid only if it is enrolled in UEFI"
 	@echo "Check the signature with 'sudo mokutil --list-enrolled'"

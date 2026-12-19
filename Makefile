@@ -52,7 +52,7 @@ ARTIFACTS    += $(KDIR_FILES) $(CONF_FILES) $(SDIR)/.done $(OUTPUT)/.done $(LNXP
 ARTIFACTS    += minz/amalgamation/ kdev/uckaos kdev/umkaos kdev/$(KMOD)* qemu/$(QARM)
 ARTIFACTS    += bbox/busybox.elf bbox/.config cpio.cpio $(CPIOTMP)/ usrl/uchaosbox
 
-MAKELNX      := $(MAKE) $(OPTS) -j$(NCPU)
+MAKELNX      := $(MAKE) $(OPTS) -j1
 MAKELOG      := make.log
 
 TRGDONE      := ucfg/pkg-config $(MUSLTGZ) bbox/busybox.elf
@@ -122,7 +122,7 @@ resync:
 	@rm -f .sync
 	$(MAKELNX) .sync
 
-musl/.conf: | .sync $(MUSLCFGMAK)
+musl/.conf: | .sync
 	@$(call print_start,"","")
 	mkdir -p musl/hashes $(PATHC_KDIR)
 	cp -arLf cnfg/hashes/*.sha1 musl/hashes/
@@ -141,7 +141,7 @@ uzpack: | zcmd/uzpack
 
 $(SDIR)/.done: cnfg/musl-gcc-cp-make-lang-in.patch | musl/.conf
 	@$(call print_start,"","Wait downloading sources ...")
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extract_all
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extract_all -j$(NCPU)
 	patch -Rfp1 --dry-run < $^ >&- || patch -p1 < $^
 	@$(call print_stop)
 	@echo "Sources download completed successfully"
@@ -179,7 +179,7 @@ updatemusl: | .sync
 	rm -f bbox/.config bbox/.conf
 	rm -f musl/.conf $(MAKELOG)
 	cp -f cnfg/uchaos_tbl.h kdev
-	$(MAKELNX) musl/.conf
+	$(MAKELNX) musl/.conf -j$(NCPU)
 	@touch $@
 
 defconfig:
@@ -188,7 +188,7 @@ defconfig:
 	@$(MAKELNX) .defcfg
 	@$(call print_stop)
 
-_sources: $(SDIR)/.done | qemu/src/.done
+_sources: | $(SDIR)/.done qemu/src/.done
 	@$(call print_stop)
 
 sources: .defcfg
@@ -214,21 +214,19 @@ copysrc: $(FROM)/
 
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install -j$(NCPU)
 	@$(call print_stop)
 	touch $@
 
 $(MUSLTGZ): | $(OUTPUT)/.done
 	@$(call print_start,"","")
-	rm -f $@ && tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
+	tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
 	@echo
 	@$(call print_size,$(OUTPUT)/,m,MB)
 	@$(call print_size,$@,m,MB)
 	@echo
 
-musl/config.mak: | $(OUTPUT)/.done
-
-_toolchain: musl/config.mak bbox/.config $(KDIR)/.config | $(MUSLTGZ)
+_toolchain: musl/.conf bbox/.config $(KDIR)/.config | $(MUSLTGZ)
 
 toolchain:
 	@$(call print_start,"","")
@@ -238,27 +236,24 @@ toolchain:
 # target: bzImage //////////////////////////////////////////////////////////////
 .PHONY: bzImage _bzImage
 
-$(KDIR): $(SDIR)/.done
-	@$(call print_start,"","")
-	@test -r $@ || echo "Error: do 'make sources' before, exit 1."
-	@test -r $@ && $(call print_size,$@,k,KB)
-
-$(KDIR)/.config: $(KERNCFG) | $(KDIR)
+$(KDIR)/.config: | $(MUSLTGZ)
 	cp -alLf $(KERNCFG) $(KDIR)/.config ||:
 
-$(KDIR)/.conf: $(KDIR)/.config | $(OUTPUT)/.done
+$(KDIR)/.conf: | $(KDIR)/.config
 	@$(call print_start,"","")
-	$(MAKELNX) -C $(KDIR) olddefconfig
+	$(MAKELNX) -C $(KDIR) olddefconfig -j$(NCPU)
 	touch $@
+
+IPATH := $(CURDIR)/$(OUTPUT)/$(ARCH)-linux-musl
 
 $(KDIR)/.hdrs: | $(KDIR)/.conf
 	@$(call print_start,"","")
-	$(MAKELNX) -C $(KDIR) INSTALL_HDR_PATH=$(CURDIR)/$(OUTPUT)/$(ARCH)-linux-musl headers_install
+	$(MAKELNX) -C $(KDIR) INSTALL_HDR_PATH=$(IPATH) headers_install -j$(NCPU)
 	touch $@
 
-$(KIMG): $(KDIR)/.config | $(KDIR)/.hdrs $(MUSLTGZ)
+$(KIMG): | $(KDIR)/.hdrs
 	@$(call print_start,"","")
-	$(MAKELNX) -C $(KDIR) all
+	$(MAKELNX) -C $(KDIR) all -j$(NCPU)
 	@$(call print_stop)
 	cp -alLf $(KDIR)/arch/$(ARCH)/boot/bzImage $@
 	@echo
@@ -271,26 +266,26 @@ _bzImage: $(KIMG)
 
 bzImage:
 	@$(call print_start,"","")
-	@$(MAKELNX) _bzImage
+	@$(MAKELNX) _bzImage 
 	@$(call print_stop)
 
 # target: busybox //////////////////////////////////////////////////////////////
 .PHONY: busybox _busybox
 
-bbox/.config: $(BBOXCFG) | .sync
+bbox/.config: | $(MUSLTGZ)
 	@$(call print_start,"","")
 	cp -alLf $(BBOXCFG) bbox/.config ||:
 
-bbox/.conf: bbox/.config
+bbox/.conf: | bbox/.config
 	@$(call print_start,"","")
 	yes "" |  $(MAKE) $(OPTS) -j1 -C bbox oldconfig
 	@$(call print_stop)
 	touch $@
 
-bbox/busybox.elf: | bbox/.conf $(OUTPUT)/.done
+bbox/busybox.elf: | bbox/.conf
 	rm -f $@
 	@$(call print_start,"","")
-	$(MAKELNX) -C bbox busybox
+	$(MAKELNX) -C bbox busybox -j$(NCPU)
 	@$(call print_stop)
 	cp -alLf bbox/busybox $@
 	@echo
@@ -307,13 +302,16 @@ busybox:
 # target: miniz ////////////////////////////////////////////////////////////////
 .PHONY: miniz
 
-minz/amalgamation/.done: | .sync
+minz/.done: | .sync
 	@$(call print_start,"","")
 	cd minz && $(OPTS) SKIPTESTS=1 sh amalgamate.sh
+	@$(call print_stop)
 	touch $@
 
-miniz: minz/amalgamation/.done
-	@$(call print_stop)
+minz/amalgamation:
+	@rm -f minz/.done && make minz/.done
+
+miniz: minz/amalgamation
 
 # target: uchaos ///////////////////////////////////////////////////////////////
 .PHONY: uchaos
@@ -324,20 +322,20 @@ $(LNXPATH): | $(KDIR)
 
 $(KDIR)/System.map: $(KIMG)
 
-kdev/$(KMOD): $(KDIR)/System.map | $(LNXPATH) $(OUTPUT)/.done
+kdev/$(KMOD): $(KDIR)/System.map | $(LNXPATH) $(MUSLTGZ)
 	@$(call print_start,"","")
 	CC="$(CC) -static -mavx2" $(MAKELNX) -C kdev dist
 	@$(call print_stop)
 	@echo
 	touch $@
 
-usrl/uchaosbox: minz/amalgamation/.done | $(OUTPUT)/.done
+usrl/uchaosbox: | $(MUSLTGZ) minz/.done
 	@$(call print_start,"","")
-	$(MAKELNX) -C usrl uchaosbox
+	$(MAKELNX) -C usrl uchaosbox -j$(NCPU)
 	@$(call print_stop)
 	@echo
 
-uchaos: | $(LNXPATH) kdev/$(KMOD) minz/amalgamation/.done usrl/uchaosbox
+uchaos: | $(LNXPATH) kdev/$(KMOD) usrl/uchaosbox
 	@$(call print_start,"","")
 	@file kdev/$(KMOD) | cut -d, -f1,6-
 	@file kdev/$(KMOD) | cut -d, -f2-4
@@ -348,10 +346,10 @@ uchaos: | $(LNXPATH) kdev/$(KMOD) minz/amalgamation/.done usrl/uchaosbox
 # target: rngtest //////////////////////////////////////////////////////////////
 .PHONY: rngtest
 
-prnd/RNG_test: | .sync $(OUTPUT)/.done
+prnd/RNG_test: | .sync $(MUSLTGZ)
 	@$(call print_start,"","")
 	[ ! -e $@.wasm ] || $(MAKE) -C prnd distclean
-	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test
+	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test -j$(NCPU)
 	@$(call print_stop)
 
 rngtest: prnd/RNG_test
@@ -380,10 +378,9 @@ $(CPIOTMP)/.done: | bbox/busybox.elf kdev/$(KMOD) usrl/uchaosbox zcmd/uzpack
 	ln -sf busybox $(CPIOTMP)/bin/sh
 	touch $@
 
-$(VDIR)/initramfs.cpio.gz: | $(CPIOTMP)/.done $(VDIR)/start.sh
+$(VDIR)/initramfs.cpio.gz: | $(CPIOTMP)/.done
 	@$(call print_start,"","")
 	mkdir -p $(VDIR) &&	cd $(VDIR) && sh start.sh -U
-#	(cd $(CPIOTMP) && find . -print0 | cpio --null -ov --format=newc 2>/dev/null) | $(GZIP) -1c > $@
 	@$(call print_size,$@,k,KB)
 	@$(call print_stop)
 
@@ -401,7 +398,7 @@ $(VDIR)/.done:
 
 musl/build/lib/libglib-2.0.a:
 	@$(call print_start,"","")
-	$(MAKELNX) -C musl glib
+	$(MAKELNX) -C musl glib -j$(NCPU)
 
 glib: musl/build/lib/libglib-2.0.a
 
@@ -479,9 +476,9 @@ qemu/src/.done: | .sync
 	@$(call print_stop)
 	touch $@
 
-qemu_todo_1: | $(MUSLTGZ)
+qemu_todo_1: | $(OUTPUT)/.done
 
-qemu_todo_2: | minz/amalgamation/.done
+qemu_todo_2: | minz/amalgamation
 
 qemu_todo_3: | ucfg/pkg-config
 
@@ -501,13 +498,13 @@ make_qemu_bin: qemu_todo | zcmd/uzpack
 qemu/output/$(QBIN):
 	@$(MAKELNX) make_qemu_bin
 
-_buildemu: qemu/output/$(QBIN)
-	@$(call print_stop)
-
 buildsys: _toolchain
 	@$(call print_start,"","")
-	for tg in _bzImage _busybox miniz kdev/$(KMOD) rngtest; do \
+	for tg in _bzImage _busybox minz/.done kdev/$(KMOD) rngtest; do \
 	  $(MAKELNX) $$tg || exit 1; done
+	@$(call print_stop)
+
+_buildemu: qemu/output/$(QBIN)
 	@$(call print_stop)
 
 buildemu: buildsys
@@ -527,13 +524,13 @@ buildall: .sync
 qemurset:
 	@$(call print_start,"","")
 	rm -rf $(CPIOTMP)/virt $(CPIOTMP)/.done
-	$(MAKELNX) install
+	$(MAKELNX) $(VDIR)/.done
 
 qemutest: | $(VDIR)/.done
 	@$(call print_start,"","Prepare and start a self-hosting KVM")
-	rm -rf $(CPIOTMP)/virt/
+	rm -rf $(CPIOTMP)/virt
 	sh cpio.sh -c
-	cp -arf virt/ $(CPIOTMP)/
+	cp -arf virt/ $(CPIOTMP)
 	cd virt && $(ENV_VARS) KARGS="UCTEST=9" sh start.sh -uqm64 -M q35
 
 runqemu: | $(VDIR)/.done
@@ -543,7 +540,7 @@ runqemu: | $(VDIR)/.done
 # targets: userland TNGs ///////////////////////////////////////////////////////
 
 urng:
-	@$(MAKELNX) -C kdev $@ -j1
+	@$(MAKELNX) -C kdev $@ -j$(NCPU)
 
 urngclean:
 	@$(MAKELNX) -C kdev $@

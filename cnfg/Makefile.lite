@@ -5,7 +5,7 @@
 #
 
 NCPU   ?= $(shell nproc 2>/dev/null || echo 1)
-TOPDIR := $(shell realpath $(CURDIR)/../../..)
+TOPDIR ?= $(shell realpath $(CURDIR)/../../..)
 OUTPUT := $(CURDIR)/output
 
 BINUTILS_SRCDIR = BINUTILS_SRCDIR_not_set
@@ -99,9 +99,10 @@ FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvxs --disable-fortif
 FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET) --disable-fortify
 
 NINJA := ninja -j$(NCPU)
-MESON  := $(TOPDIR)/output/bin/meson.pyz
+MESON := $(TOPDIR)/output/bin/meson.pyz
 
-FULL_GLIB_CONFIG = --prefix=$(TOPDIR)/output --buildtype=release \
+#--prefix=$(TOPDIR)/output
+FULL_GLIB_CONFIG = --prefix=/ --buildtype=release \
  --prefer-static --optimization 1 -Dxattr=false \
  --cross-file=$(CURDIR)/musl-cross.ini -Dselinux=disabled \
  -Ddocumentation=false -Dintrospection=disabled \
@@ -189,7 +190,7 @@ musl: obj_musl/.lc_built
 
 toolchain: gcc binutils
 
-extra-libs: zlib pcre2 # glib
+extra-libs: zlib pcre2
 
 install-toolchain: install-gcc install-binutils
 
@@ -349,21 +350,18 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" # DESTDIR=$(CURDIR)/obj_sysroot install
 	touch $@
 
-PKG_CONFIG_LIBDIR := $(TOPDIR)/output/x86_64-linux-musl/lib/pkgconfig/
-PKG_CONFIG := /usr/bin/pkg-config
 #--reconfigure
 obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
-	sed -e "s,OUTPUT,$(TOPDIR)/output," $(TOPDIR)/../cnfg/glib-musl-cross.ini \
-	   > musl-cross.ini
+	sed -e 's,__OUTPUT__,$(TOPDIR)/output,' \
+	    $(TOPDIR)/../cnfg/glib-musl-cross.ini > musl-cross.ini
 	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ $(TOPDIR)/glib-2.88.0/.gitlab-ci
 	chmod +x $(TOPDIR)/glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
 	cd obj_glib; PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" CFLAGS="$(CC_LD_RAF_OPTS)" \
-	    LDFLAGS="$(CC_LD_RAF_OPTS)" DESTDIR="$(TOPDIR)/output/" $(MESON) setup \
-	    $(FULL_GLIB_CONFIG) . ../src_glib
+	    LDFLAGS="$(CC_LD_RAF_OPTS)" $(MESON) setup --wipe $(FULL_GLIB_CONFIG) . ../src_glib
 	touch $@
 
 obj_glib/.lc_built: | obj_glib/.lc_configured
-	DESTDIR="$(TOPDIR)/output/" $(NINJA) -C obj_glib install
+	( $(NINJA) -C obj_glib install )|| { rm -f obj_glib/.lc_configured; exit 1; }
 	touch $@
 
 obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built
@@ -390,6 +388,7 @@ install-pcre2: | obj_pcre2/.lc_built
 
 install-glib: | obj_glib/.lc_built
 	#cp -alf obj_glib/glib/libglib-2.0.a $(TOPDIR)/output/lib
+	touch obj_glib/.lc_built
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

@@ -52,7 +52,7 @@ ARTIFACTS    += $(KDIR_FILES) $(CONF_FILES) $(SDIR)/.done $(OUTPUT)/.done $(LNXP
 ARTIFACTS    += minz/.done kdev/uckaos kdev/umkaos kdev/$(KMOD)* qemu/$(QARM)
 ARTIFACTS    += bbox/busybox.elf bbox/.config cpio.cpio $(CPIOTMP)/ usrl/uchaosbox
 
-MAKELNX      := $(MAKE) $(OPTS) -j1
+MAKELNX      := $(MAKE) $(OPTS)
 MAKELOG      := make.log
 
 TRGDONE      := ucfg/pkg-config $(MUSLTGZ) bbox/busybox.elf
@@ -141,7 +141,7 @@ uzpack: | zcmd/uzpack
 
 $(SDIR)/.done: cnfg/musl-gcc-cp-make-lang-in.patch | musl/.conf
 	@$(call print_start,"","Wait downloading sources ...")
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extract_all -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl extract_all -j$(NCPU)
 	patch -Rfp1 --dry-run < $^ >&- || patch -p1 < $^
 	@$(call print_stop)
 	@echo "Sources download completed successfully"
@@ -210,11 +210,11 @@ copysrc:
 	@echo
 
 # target: toolchain ////////////////////////////////////////////////////////////
-.PHONY: toolchain storage restore
+.PHONY: toolchain storage restore freeze defrost
 
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
 	@$(call print_stop)
 	touch $@
 
@@ -227,7 +227,7 @@ $(MUSLTGZ): $(OUTPUT)/.done
 
 toolchain: musl/.conf bbox/.config $(KDIR)/.config
 	@$(call print_start,"","")
-	@make $(MUSLTGZ)
+	$(MAKELNX) $(MUSLTGZ) -j$(NCPU)
 	@$(call print_stop)
 
 storage:
@@ -237,17 +237,35 @@ storage:
 	|| { tar -C $(X86_DIR) -c . | tar -x \
 	  && rm -rf $(X86_DIR) && ln -sf . $(X86_DIR); }
 	for d in $(INCLUDS); do cp -arf $(BLD_DIR)/obj_$$d/include $(OUTPUT); done
-	tar -c $(OUTPUT)/ | $(GZIP) -1c >$@
-	@echo
+	tar -c $(OUTPUT)/ | $(GZIP) -1c >$(MUSLTGZ)
+	@$(call print_stop)
 	@$(call print_size,$(OUTPUT)/,m,MB)
-	@$(call print_size,$@,m,MB)
+	@$(call print_size,$(MUSLTGZ),m,MB)
 	@echo
 
 restore:
 	@$(call print_start,"","Wait for $(MUSLTGZ) restoring...")
-	$(GZIP) -dc $(MUSLTGZ) | tar -xC musl
-	touch $(SDIR)/.done $(OUTPUT)/.done musl/.conf
+	$(GZIP) -dc $(MUSLTGZ) | tar -x
 	@$(call print_stop)
+
+FROZEN := musl-build.tar.gz
+FRZDIR := musl/build
+
+defrost:
+	@$(call print_start,"","Wait for $(FROZEN) restoring...")
+	rm -rf $(FROZEN) & rm -rf $(OUTPUT); wait
+	$(GZIP) -dc $(FROZEN) | tar -x & make restore; wait
+	rm -f $(OUTPUT)/.done
+	$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl $(OUTPUT)/.done -j$(NCPU)
+	@$(call print_stop)
+
+freeze:
+	@$(call print_start,"","")
+	tar -c $(FRZDIR) | $(GZIP) -1c >$(FROZEN)
+	@$(call print_stop)
+	@$(call print_size,$(FRZDIR)/,m,MB)
+	@$(call print_size,$(FROZEN),m,MB)
+	@echo
 
 # target: bzImage //////////////////////////////////////////////////////////////
 .PHONY: bzImage _bzImage
@@ -409,11 +427,15 @@ $(VDIR)/.done:
 	@$(MAKELNX) $(VDIR)/initramfs.cpio.gz
 	touch $@
 
+#musl/output/lib/libglib-2.0.a:
 musl/build/lib/libglib-2.0.a:
 	@$(call print_start,"","")
 	$(MAKELNX) -C musl glib -j$(NCPU)
+	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl glib -j$(NCPU)
+	@$(call print_stop)
 
 glib: musl/build/lib/libglib-2.0.a
+	# musl/output/lib/libglib-2.0.a
 
 # //////////////////////////////////////////////////////////////////////////////
 .PHONY: clean realclean veryclean deepclean distclean
@@ -442,6 +464,7 @@ realclean:
 	rm -f musl/$(shell cd cnfg && command ls -1 hashes/* 2>/dev/null ||:)
 # Remove qemu binary
 	rm -f qemu/$(QBIN) qemu/output/$(QBIN)
+	@$(call print_stop)
 
 veryclean: realclean
 	@$(call print_start,"","Cleaning ...")
@@ -455,6 +478,7 @@ veryclean: realclean
 	cd qemu && sh make.sh $@
 # Call prnd/make veryclean
 	for dir in bbox qemu musl; do $(MAKELNX) -C $$dir clean ||:; done
+	@$(call print_stop)
 
 deepclean: veryclean
 	@$(call print_start,"","Removing everything apart from the updated repo")
@@ -462,6 +486,7 @@ deepclean: veryclean
 	cd qemu && sh make.sh $@
 	for dir in bbox musl; do $(MAKELNX) -C $$dir $@ ||:; done
 	rm -rf $(MUSLTGZ) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
+	@$(call print_stop)
 
 distclean: deepclean
 	@$(call print_start,"","Removing everything")
@@ -469,6 +494,7 @@ distclean: deepclean
 	make -C zcmd $@
 	rm -rf $(SDIR)/
 	make -C zig $@
+	@$(call print_stop)
 
 # target: build related ////////////////////////////////////////////////////////
 .PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo

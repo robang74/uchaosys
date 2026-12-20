@@ -46,6 +46,7 @@ OPTS         += EXTRA_CFLAGS="$(EXTRA_CFLAGS)" PATH=$(PATH)
 KDIR_FILES   := $(addprefix $(KDIR)/, vmlinux bzImage System.map)
 VIRT_FILES   := $(addprefix virt/, *.bin *.rom .done $(QBIN) initramfs.cpio.gz bzImage)
 CONF_FILES   := $(addsuffix /.conf, bbox musl $(KDIR))
+DONE_FILES   := $(addsuffix /.done, $(SDIR) $(OUTPUT) virt)
 
 ARTIFACTS    := prnd/RNG_test zcmd/uzpack $(VIRT_FILES) qemu/output/ ucfg/pkg-config
 ARTIFACTS    += $(KDIR_FILES) $(CONF_FILES) $(SDIR)/.done $(OUTPUT)/.done $(LNXPATH)
@@ -120,7 +121,7 @@ PATHC_KDIR := musl/patches/linux-$(KERNVER)
 resync:
 	@$(call print_start,"","")
 	@rm -f .sync
-	$(MAKELNX) .sync
+	make .sync
 
 musl/.conf: | .sync
 	@$(call print_start,"","")
@@ -141,7 +142,8 @@ uzpack: | zcmd/uzpack
 
 $(SDIR)/.done: cnfg/musl-gcc-cp-make-lang-in.patch | musl/.conf
 	@$(call print_start,"","Wait downloading sources ...")
-	$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl extract_all -j$(NCPU)
+	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl extract_all -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extract_all -j$(NCPU)
 	patch -Rfp1 --dry-run < $^ >&- || patch -p1 < $^
 	@$(call print_stop)
 	@echo "Sources download completed successfully"
@@ -210,11 +212,12 @@ copysrc:
 	@echo
 
 # target: toolchain ////////////////////////////////////////////////////////////
-.PHONY: toolchain storage restore freeze defrost
+.PHONY: toolchain storage restore freeze defrost _toolchain
 
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
-	$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
+	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install -j$(NCPU)
 	@$(call print_stop)
 	touch $@
 
@@ -223,7 +226,7 @@ BLD_DIR := musl/build/local/x86_64-linux-musl
 INCLUDS := gcc/gcc musl/obj sysroot
 
 $(MUSLTGZ): $(OUTPUT)/.done
-	@make storage
+	@test -e $@ || make storage
 
 toolchain: musl/.conf bbox/.config $(KDIR)/.config
 	@$(call print_start,"","")
@@ -248,20 +251,23 @@ restore:
 	$(GZIP) -dc $(MUSLTGZ) | tar -x
 	@$(call print_stop)
 
+FLE2FZ := $(CONF_FILES) $(DONE_FILES) .sync
 FROZEN := musl-build.tar.gz
 FRZDIR := musl/build
 
 defrost:
+	test -e $(FROZEN)
 	@$(call print_start,"","Wait for $(FROZEN) restoring...")
-	rm -rf $(FROZEN) & rm -rf $(OUTPUT); wait
+	rm -rf $(FRZDIR) & rm -rf $(OUTPUT); wait
 	$(GZIP) -dc $(FROZEN) | tar -x & make restore; wait
-	rm -f $(OUTPUT)/.done
-	$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl $(OUTPUT)/.done -j$(NCPU)
+	#touch .sync $(CONF_FILES) $(DONE_FILES)
+	#rm -f $(OUTPUT)/.done; make defconfig toolchain
+	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl $(OUTPUT)/.done -j$(NCPU)
 	@$(call print_stop)
 
 freeze:
 	@$(call print_start,"","")
-	tar -c $(FRZDIR) | $(GZIP) -1c >$(FROZEN)
+	tar -c $(FRZDIR) $(shell ls -1 $(FLE2FZ) 2>&-) | $(GZIP) -1c >$(FROZEN)
 	@$(call print_stop)
 	@$(call print_size,$(FRZDIR)/,m,MB)
 	@$(call print_size,$(FROZEN),m,MB)
@@ -300,7 +306,7 @@ _bzImage: $(KIMG)
 
 bzImage:
 	@$(call print_start,"","")
-	@$(MAKELNX) _bzImage 
+	@$(MAKELNX) _bzImage
 	@$(call print_stop)
 
 # target: busybox //////////////////////////////////////////////////////////////
@@ -434,8 +440,8 @@ musl/build/lib/libglib-2.0.a:
 	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl glib -j$(NCPU)
 	@$(call print_stop)
 
+# musl/output/lib/libglib-2.0.a
 glib: musl/build/lib/libglib-2.0.a
-	# musl/output/lib/libglib-2.0.a
 
 # //////////////////////////////////////////////////////////////////////////////
 .PHONY: clean realclean veryclean deepclean distclean
@@ -539,7 +545,9 @@ qemu: qemu_todo | zcmd/uzpack
 qemu/output/$(QBIN):
 	@$(MAKELNX) qemu
 
-buildsys: | $(MUSLTGZ)
+_toolchain: musl/.conf bbox/.config $(KDIR)/.config | $(MUSLTGZ)
+
+buildsys: _toolchain
 	@$(call print_start,"","")
 	for tg in _bzImage _busybox minz/.done kdev/$(KMOD) rngtest; do \
 	  $(MAKELNX) $$tg || exit 1; done

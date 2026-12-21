@@ -1,0 +1,3 @@
+- musl DESTDIR messing up host with target
+- libzstd is still missing
+- libslrp to install, also

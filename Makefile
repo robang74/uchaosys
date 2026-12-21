@@ -49,7 +49,7 @@ CONF_FILES   := $(addsuffix /.conf, bbox musl $(KDIR))
 
 ARTIFACTS    := prnd/RNG_test zcmd/uzpack $(VIRT_FILES) qemu/output/ ucfg/pkg-config
 ARTIFACTS    += $(KDIR_FILES) $(CONF_FILES) $(SDIR)/.done $(OUTPUT)/.done $(LNXPATH)
-ARTIFACTS    += minz/amalgamation/ kdev/uckaos kdev/umkaos kdev/$(KMOD)* qemu/$(QARM)
+ARTIFACTS    += minz/.done kdev/uckaos kdev/umkaos kdev/$(KMOD)* qemu/$(QARM)
 ARTIFACTS    += bbox/busybox.elf bbox/.config cpio.cpio $(CPIOTMP)/ usrl/uchaosbox
 
 MAKELNX      := $(MAKE) $(OPTS) -j1
@@ -302,16 +302,13 @@ busybox:
 # target: miniz ////////////////////////////////////////////////////////////////
 .PHONY: miniz
 
-minz/.done: | minz/amalgamation .sync
+minz/.done: | .sync
 	@$(call print_start,"","")
 	cd minz && $(OPTS) SKIPTESTS=1 sh amalgamate.sh
 	@$(call print_stop)
 	touch $@
 
-minz/amalgamation:
-	@rm -f minz/.done && make minz/.done
-
-miniz: minz/amalgamation
+miniz: minz/.done
 
 # target: uchaos ///////////////////////////////////////////////////////////////
 .PHONY: uchaos
@@ -408,7 +405,7 @@ clean: realclean
 
 realclean:
 	@$(call print_start,"","Removing artifacts and cleaning virt/ folder")
-	rm -rf $(ARTIFACTS) $(SDIR)/*.tmp
+	rm -rf $(ARTIFACTS) $(SDIR)/*.tmp minz/amalgamation
 	rm -f $(shell ls -1d virt/* 2>/dev/null | grep -v start.sh ||:)
 	@echo "Removing custom configuration files and links"
 	rm -f .defcfg
@@ -475,7 +472,7 @@ qemu/src/.done: | .sync
 
 qemu_todo_1: | $(OUTPUT)/.done
 
-qemu_todo_2: | minz/amalgamation
+qemu_todo_2: | minz/.done
 
 qemu_todo_3: | ucfg/pkg-config
 

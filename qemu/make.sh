@@ -167,7 +167,7 @@ cpp = 'g++' # '$CPP'
 ar = 'ar' # '$AR'
 nm = 'nm' # '$NM'
 strip = 'strip' # '$STRIP'
-pkgconfig = 'pkg-config' # '$PKGCFG'
+pkg-config = 'pkg-config' # '$PKGCFG'
 
 [built-in options]
 c_args = [$M_CFLAGS]
@@ -213,7 +213,7 @@ echo
 if [ "$ld_glib" = "" ]; then
   LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
 fi
-LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie $LIBA"
+LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   CFLAGS="" LDFLAGS="" time -p ../$src_dir/configure -j$ncpu \
@@ -235,7 +235,7 @@ if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
     --disable-zstd --disable-lzo --disable-bzip2 \
     --disable-docs --disable-tools --disable-guest-agent \
     --extra-cflags="$CFLAGS -D_DISABLE_CXL -D_DISABLE_RUNAS" \
-    --extra-ldflags="$LDFLAGS -Wl,$PWD/../glibc-musl-fix.lds -static" || exit $?
+    --extra-ldflags="$LDFLAGS -static" || exit $?
 fi
 
 ################################################################################

@@ -217,7 +217,8 @@ copysrc:
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) all
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) install
 	@$(call print_stop)
 	touch $@
 

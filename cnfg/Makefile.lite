@@ -422,8 +422,8 @@ obj_kernel_headers/.lc_built: | src_kernel_headers
 	find obj_kernel_headers/staged/include '(' -name .install -o -name ..install.cmd ')' -exec rm {} +
 	touch $@
 install-kernel-headers: | obj_kernel_headers/.lc_built
-	mkdir -p $(DESTDIR)$(OUTPUT)$(SYSROOT)/include
-	cp -arlLf obj_kernel_headers/staged/include/* $(DESTDIR)$(OUTPUT)$(SYSROOT)/include
+	mkdir -p $(DESTDIR)/include
+	cp -arlLf obj_kernel_headers/staged/include/* $(DESTDIR)/include
 endif
 endif
 

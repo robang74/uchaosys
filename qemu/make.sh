@@ -171,13 +171,23 @@ if ! list_slirp_objs | grep -qe "\.o$"; then
   M_CFLAGS=$( echo  $CFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   M_LIBA=$(   echo    $LIBA | sed "s/ /', '/g; s/^/'/; s/$/'/")
   cat <<EOF > musl-cross.txt
+[constants]
+output = '$path'
+target = 'x86_64-linux-musl'
+sysroot = output
+tools = output / 'bin'
+
 [binaries]
-c = '$path/bin/x86_64-linux-musl-gcc' # '$CC'
-cpp = '$path/bin/x86_64-linux-musl-g++' # '$CPP'
-ar = '$path/bin/x86_64-linux-musl-ar' # '$AR'
-nm = '$path/bin/x86_64-linux-musl-nm' # '$NM'
-strip = '$path/bin/x86_64-linux-musl-strip' # '$STRIP'
-pkg-config = '$path/bin/pkg-config' # '$PKGCFG'
+c = tools / (target + '-gcc')
+cpp = tools / (target + '-g++')
+ar = tools / (target + '-ar')
+nm = tools / (target + '-nm')
+strip = tools / (target + '-strip')
+pkg-config = tools / 'pkg-config'
+
+[properties]
+sys_root = sysroot
+pkg_config_libdir = [ sysroot / 'lib/pkgconfig' ]
 
 [built-in options]
 c_args = [$M_CFLAGS]
@@ -186,7 +196,6 @@ c_link_args = [$M_LDFLAGS,$M_LIBA]
 cpp_link_args = [$M_LDFLAGS,$M_LIBA]
 default_library = 'static'
 auto_features = 'disabled'
-#c_std = 'c99'
 
 [host_machine]
 system = 'linux'
@@ -197,7 +206,7 @@ EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
   PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" meson setup $bld_dir \
     --prefix=$path --cross-file musl-cross.txt
-  ninja -j$ncpu -C $bld_dir install
+  ninja -C $bld_dir -j$ncpu install
   cd ..
   set +e
 fi
@@ -211,7 +220,7 @@ if [ ! -r "$luc.a" ]; then
   ${AR:-ar} rcs $bld_dir/$luc.a $OBJS
   set +e
 fi
-LIBA="$LIBA $top_dir/$bld_dir/$luc.a"
+#LIBA="$LIBA $top_dir/$bld_dir/$luc.a"
 
 ################################################################################
 
@@ -222,10 +231,10 @@ hd="/usr/include"; cp $hd/zlib.h $hd/zconf.h . || exit 1
 printf "\n>>> Static libraries found:\n"
 prnt $LIBA #read -p "param 1: $1" key
 echo
-if [ "$ld_glib" = "" ]; then
-  LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
-fi
-LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
+#if [ "$ld_glib" = "" ]; then
+#  LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
+#fi
+# LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   _top_dir=$(realpath $top_dir/..)
@@ -233,7 +242,7 @@ if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   _lib_dir="$_top_dir/musl/output/lib"
   _inc_dir="$_top_dir/musl/glib-2.88.0/glib"
   printf ">>> PWD: $PWD\n>>> $_lib_dir\n>>> LDFLAGS: $LDFLAGS\n\n"
-  PKG_CONFIG_LIBDIR="$_lib_dir/pkgconfig" CFLAGS="-I$_inc_dir -I$_inc_dir/.." \
+  PKG_CONFIG_LIBDIR="$_lib_dir/pkgconfig" CFLAGS="-isystem $_inc_dir -isystem $_inc_dir/.." \
     LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \

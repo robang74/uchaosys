@@ -377,21 +377,28 @@ obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built
 
 # install targets //////////////////////////////////////////////////////////////
 
+DESTDIR := $(DESTDIR)$(OUTPUT)
+
+#DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-musl: | obj_musl/.lc_built
-	cd obj_musl && $(MAKE) $(MUSL_VARS) DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_musl && $(MAKE) $(MUSL_VARS) DESTDIR=$(DESTDIR) install
 
+#DESTDIR=$(DESTDIR)$(OUTPUT)
 install-binutils: | obj_binutils/.lc_built
-	cd obj_binutils && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" DESTDIR=$(DESTDIR)$(OUTPUT) install
+	cd obj_binutils && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" DESTDIR=$(DESTDIR) install
 
+#DESTDIR=$(DESTDIR)$(OUTPUT)
 install-gcc: | obj_gcc/.lc_built
-	cd obj_gcc && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" DESTDIR=$(DESTDIR)$(OUTPUT) install
-	ln -sf $(TARGET)-gcc $(DESTDIR)$(OUTPUT)/bin/$(TARGET)-cc
+	cd obj_gcc && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" DESTDIR=$(DESTDIR) install
+	ln -sf $(TARGET)-gcc $(DESTDIR)/bin/$(TARGET)-cc
 
+#DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-zlib: | obj_zlib/.lc_built
-	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR) install
 
+#DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-pcre2: | obj_pcre2/.lc_built
-	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR) install
 
 install-glib: | obj_glib/.lc_built
 	#cp -alf obj_glib/glib/libglib-2.0.a $(MSLDIR)/output/lib

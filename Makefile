@@ -487,21 +487,26 @@ veryclean: realclean
 	for dir in bbox qemu musl; do $(MAKELNX) -C $$dir clean ||:; done
 	@$(call print_stop)
 
-deepclean: veryclean
+_deepclean:
 	@$(call print_start,"","Removing everything apart from the updated repo")
-# Call qemu/make.sh veryclean
 	cd qemu && sh make.sh $@
 	for dir in bbox musl; do $(MAKELNX) -C $$dir $@ ||:; done
 	rm -rf $(MUSLTGZ) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
 	@$(call print_stop)
 
-distclean: deepclean
+deepclean:
+	@make veryclean _deepclean -j$(NCPU) ||:
+
+_distclean:
 	@$(call print_start,"","Removing everything")
 	cd qemu && sh make.sh $@
 	make -C zcmd $@
 	rm -rf $(SDIR)/
 	make -C zig $@
 	@$(call print_stop)
+
+distclean:
+	@make _distclean _deepclean _veryclean -j$(NCPU) ||:
 
 # target: build related ////////////////////////////////////////////////////////
 .PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo
@@ -532,10 +537,10 @@ qemu_todo_3: | ucfg/pkg-config
 
 qemu_todo_4: | qemu/src/.done
 
-qemu_todo_4: | musl/build/lib/libglib-2.0.a
+qemu_todo_5: | musl/build/lib/libglib-2.0.a
 
 qemu_todo:
-	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
+	for i in 1 2 3 4 5; do $(MAKELNX) qemu_todo_$$i; done
 
 qemu: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")
@@ -545,8 +550,8 @@ qemu: qemu_todo | zcmd/uzpack
 	touch $@
 	@$(call print_stop)
 
-qemu/output/$(QBIN):
-	@$(MAKELNX) qemu
+qemu/output/$(QBIN): qemu
+	#@$(MAKELNX) qemu
 
 _toolchain: musl/.conf bbox/.config $(KDIR)/.config | $(MUSLTGZ)
 

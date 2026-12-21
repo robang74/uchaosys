@@ -171,7 +171,7 @@ CC_LD_RAF_OPTS := -O1 -g0 -s -falign-functions=32 -march=core-avx2
 CC_LD_RAF_OPTS += -D_DISABLE_CXL -D_DISABLE_RUNAS -D_FORTIFY_SOURCE=0
 CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
 CC_LD_RAF_OPTS += -fdata-sections -ffunction-sections -Wl,--gc-sections
-CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -no-pie
+#CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -no-pie
 CC_LD_RAF_OPTS += -I$(OUTPUT)/include -B$(OUTPUT)/lib -L$(OUTPUT)/lib
 CC_LD_RAF_OPTS += -Wno-missing-include-dirs
 

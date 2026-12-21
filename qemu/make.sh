@@ -29,7 +29,7 @@ qbin="qemu-system-$ARCH"
   ld_glib="glib-2.0"           # unset to have a glib-2.0 dynamic binary (TODO)
   ncpu=$(nproc)                # number of pipelines for parallel compilation
   xppe="-pipe"                 # usually faster in compiling  but not always
-  xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
+# xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
   fixo="glibc-musl-fix"        # unset to not use the "frankenstein" approach
   npie="-no-pie"  # -fPIC      # non relocable (address predicatable) executable
   npie=${npie:--fPIC}          # otherwise use -fPIC for static linking .so
@@ -93,7 +93,7 @@ cp -af minikvm.mak $src_dir/configs/devices/x86_64-softmmu/ || exit 1
 
 path="$(realpath $PWD/../musl/output)"
 export PATH="$path/bin:$path/$ARCH/bin:$PATH"
-CFLAGS="-O2 -march=x86-64-v3 $xppe $EXTRA_CFLAGS"
+CFLAGS="-O2 -march=x86-64-v3 -falign-functions=32 $xppe $EXTRA_CFLAGS"
 export CFLAGS="$CFLAGS -fdata-sections -ffunction-sections -fno-stack-protector"
 LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries $xppe"
 export LDFLAGS="$LDFLAGS -Wl,--gc-sections -falign-functions=32"
@@ -154,7 +154,7 @@ fi
 # - kernel-level acceleration (passthrough-like via TAP)
 # both should be available because they contributes jittering in different ways
 
-if false; then # ///////////////////////////////////////////////////////////////
+if true; then # ///////////////////////////////////////////////////////////////
 list_slirp_objs() { command ls -1 --color=never \
   slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
 
@@ -178,11 +178,11 @@ sysroot = output
 tools = output / 'bin'
 
 [binaries]
-c = tools / (target + '-gcc')
-cpp = tools / (target + '-g++')
-ar = tools / (target + '-ar')
-nm = tools / (target + '-nm')
-strip = tools / (target + '-strip')
+c = 'gcc' # '$CC'
+cpp = 'g++' # '$CPP'
+ar = 'ar' # '$AR'
+nm = 'nm' # '$NM'
+strip = 'strip' # '$STRIP'
 pkg-config = tools / 'pkg-config'
 
 [properties]

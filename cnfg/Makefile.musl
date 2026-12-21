@@ -197,7 +197,7 @@ all:
 
 else
 
-$(BUILD_DIR):
+$(BUILD_DIR): | $(SRC_DIRS)
 	@$(call print_start,$@,$^)
 	mkdir -p $@
 
@@ -205,7 +205,7 @@ $(BUILD_DIR)/Makefile: | $(BUILD_DIR)
 	@$(call print_start,$@,$^)
 	ln -sf $(REL_TOP)/litecross/Makefile $@
 
-$(BUILD_DIR)/config.mak: | $(BUILD_DIR)
+$(BUILD_DIR)/config.mak: | $(BUILD_DIR)/Makefile
 	@$(call print_start,$@,$^)
 	printf >$@ '%s\n' \
 	"TARGET = $(TARGET)" \
@@ -224,15 +224,19 @@ $(BUILD_DIR)/config.mak: | $(BUILD_DIR)
 	$(if $(LINUX_VER),"LINUX_SRCDIR = $(REL_TOP)/linux-$(LINUX_VER)") \
 	"-include $(REL_TOP)/config.mak"
 
-all: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
+all: | $(BUILD_DIR)/config.mak
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) $@
 
-glib:
+glib: | $(BUILD_DIR)/config.mak
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) $@
 
-install: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
+install: | $(BUILD_DIR)/config.mak
+	@$(call print_start,$@,$^)
+	cd $(BUILD_DIR) && $(MAKE) DESTDIR=$(OUTPUT) $@
+
+install-binutils: | $(BUILD_DIR)/config.mak
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) DESTDIR=$(OUTPUT) $@
 

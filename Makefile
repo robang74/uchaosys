@@ -217,8 +217,8 @@ copysrc:
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) all
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) install
+	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl -j$(NCPU) all
+	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl -j$(NCPU) install
 	# RAF,TODO: this might be resolved by DEST= install
 	# cd $(OUTPUT) && test -L $(X86_DIR) \
 	# || { tar -C $(X86_DIR) -c . | tar -x \
@@ -438,8 +438,8 @@ $(VDIR)/.done:
 #musl/output/lib/libglib-2.0.a:
 musl/build/lib/libglib-2.0.a:
 	@$(call print_start,"","")
-	$(MAKELNX) -C musl glib -j$(NCPU)
-	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl glib -j$(NCPU)
+	# $(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl install-binutils -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl glib -j$(NCPU)
 	@$(call print_stop)
 
 # musl/output/lib/libglib-2.0.a

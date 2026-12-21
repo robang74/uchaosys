@@ -220,7 +220,7 @@ if [ ! -r "$luc.a" ]; then
   ${AR:-ar} rcs $bld_dir/$luc.a $OBJS
   set +e
 fi
-#LIBA="$LIBA $top_dir/$bld_dir/$luc.a"
+LIBA="$LIBA $top_dir/$bld_dir/$luc.a"
 
 ################################################################################
 
@@ -231,10 +231,10 @@ hd="/usr/include"; cp $hd/zlib.h $hd/zconf.h . || exit 1
 printf "\n>>> Static libraries found:\n"
 prnt $LIBA #read -p "param 1: $1" key
 echo
-#if [ "$ld_glib" = "" ]; then
-#  LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
-#fi
-# LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
+if [ "$ld_glib" = "" ]; then
+  LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
+fi
+LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   _top_dir=$(realpath $top_dir/..)

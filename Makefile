@@ -216,6 +216,7 @@ copysrc:
 
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
+	make $(OUTPUT)/bin/pkg-config
 	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl -j$(NCPU) all
 	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl -j$(NCPU) install
@@ -508,6 +509,7 @@ distclean: deepclean
 .PHONY: qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
 
 $(OUTPUT)/bin/pkg-config: | ucfg/pkg-config
+	mkdir -p $(shell dirname $@)
 	cp -arlf ucfg/pkg-config $@ # RAF,TODO: suing install is better
 
 ucfg/pkg-config: | .sync
@@ -531,11 +533,9 @@ qemu_todo_1: | $(OUTPUT)/.done
 
 qemu_todo_2: | minz/.done
 
-qemu_todo_3: | $(OUTPUT)/bin/pkg-config
+qemu_todo_3: | qemu/src/.done
 
-qemu_todo_4: | qemu/src/.done
-
-qemu_todo_5: | musl/build/lib/libglib-2.0.a
+qemu_todo_4: | musl/build/lib/libglib-2.0.a
 
 qemu_todo:
 	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done # RAF,TODO 5

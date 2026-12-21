@@ -219,6 +219,11 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) all
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) install
+	# RAF,TODO: this might be resolved by DEST= install
+	cd $(OUTPUT) && test -L $(X86_DIR) \
+	|| { tar -C $(X86_DIR) -c . | tar -x \
+	  && rm -rf $(X86_DIR) && ln -sf . $(X86_DIR); }
+	for d in $(INCLUDS); do cp -arf $(BLD_DIR)/obj_$$d/include $(OUTPUT); done
 	@$(call print_stop)
 	touch $@
 
@@ -236,11 +241,6 @@ toolchain: musl/.conf bbox/.config $(KDIR)/.config
 
 storage:
 	@$(call print_start,"","")
-	# RAF,TODO: this might be resolved by DEST= install
-	cd $(OUTPUT) && test -L $(X86_DIR) \
-	|| { tar -C $(X86_DIR) -c . | tar -x \
-	  && rm -rf $(X86_DIR) && ln -sf . $(X86_DIR); }
-	for d in $(INCLUDS); do cp -arf $(BLD_DIR)/obj_$$d/include $(OUTPUT); done
 	tar -c $(OUTPUT)/ | $(GZIP) -1c >$(MUSLTGZ)
 	@$(call print_stop)
 	@$(call print_size,$(OUTPUT)/,m,MB)
@@ -488,26 +488,20 @@ veryclean: realclean
 	for dir in bbox qemu musl; do $(MAKELNX) -C $$dir clean ||:; done
 	@$(call print_stop)
 
-_deepclean:
+deepclean: veryclean
 	@$(call print_start,"","Removing everything apart from the updated repo")
 	cd qemu && sh make.sh $@
 	for dir in bbox musl; do $(MAKELNX) -C $$dir $@ ||:; done
 	rm -rf $(MUSLTGZ) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
 	@$(call print_stop)
 
-deepclean:
-	@make veryclean _deepclean -j$(NCPU) ||:
-
-_distclean:
+distclean: deepclean
 	@$(call print_start,"","Removing everything")
 	cd qemu && sh make.sh $@
 	make -C zcmd $@
 	rm -rf $(SDIR)/
 	make -C zig $@
 	@$(call print_stop)
-
-distclean:
-	@make _distclean _deepclean _veryclean -j$(NCPU) ||:
 
 # target: build related ////////////////////////////////////////////////////////
 .PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo

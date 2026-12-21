@@ -164,7 +164,7 @@ if ! list_slirp_objs | grep -qe "\.o$"; then
   M_LDFLAGS=$(echo $LDFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   M_CFLAGS=$( echo  $CFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   M_LIBA=$(   echo    $LIBA | sed "s/ /', '/g; s/^/'/; s/$/'/")
-  cat <<EOF > cross.txt
+  cat <<EOF > musl-cross.txt
 [binaries]
 c = 'gcc' # '$CC'
 cpp = 'g++' # '$CPP'
@@ -189,8 +189,8 @@ cpu = '$ARCH'
 endian = '$endian'
 EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
-  meson setup $bld_dir --prefix=$PWD/$bld_dir --cross-file cross.txt
-  ninja -j$ncpu -C $bld_dir
+  meson setup $bld_dir --prefix=$path --cross-file musl-cross.txt
+  ninja -j$ncpu -C $bld_dir install
   cd ..
   set +e
 fi

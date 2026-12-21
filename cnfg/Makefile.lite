@@ -64,7 +64,7 @@ LIBTOOL_ARG += HAVE_DECL_BASENAME=0
 MAKE += HAVE_DECL_BASENAME=0
 MAKE += MULTILIB_OSDIRNAMES=
 MAKE += INFO_DEPS= infodir=
-MAKE += ac_cv_prog_lex_root=lex.yy
+MAKE +=  ac_cv_prog_lex_root=lex.yy
 MAKE += gcc_cv_have_decl_basename=no
 MAKE +=  ac_cv_have_decl_basename=no
 MAKE +=  ac_cv_func_basename=no
@@ -94,9 +94,9 @@ FULL_GCC_CONFIG = --enable-languages=c,c++ \
 	--enable-initfini-array \
 	--enable-libstdcxx-time=rt
 
-FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG) --disable-fortify
+FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG)   --disable-fortify
 FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvxs --disable-fortify
-FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET) --disable-fortify
+FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET)                  --disable-fortify
 
 NINJA := ninja -j$(NCPU)
 MESON := $(MSLDIR)/output/bin/meson.pyz
@@ -152,27 +152,29 @@ obj_musl/.lc_built: | obj_gcc/$(TARGET)/libgcc/libgcc.a
 obj_gcc/gcc/.lc_built: | obj_sysroot/usr obj_sysroot/lib32 obj_sysroot/lib64 obj_sysroot/include
 obj_gcc/.lc_built: | obj_sysroot/.lc_libs obj_sysroot/.lc_headers
 obj_gcc/.lc_configured: obj_binutils/.lc_built
+PKG_CONFIG_LIBDIR := $(OUTPUT)/pkgconfig
+else
+SYSROOT = /
+FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(HOST)
+FULL_GCC_CONFIG      += --build=$(BUILD) --host=$(HOST)
+MUSL_VARS =
+endif
+
+# Activate colors
+CFLAGS   += -fdiagnostics-color=always
+CXXFLAGS += -fdiagnostics-color=always
+LDFLAGS  += -fdiagnostics-color=always
+
 # -no-pie -pipe -fPIC -march=x86-64-v3
 CC_LD_RAF_OPTS := -O1 -g0 -s -falign-functions=32 -march=core-avx2
 CC_LD_RAF_OPTS += -D_DISABLE_CXL -D_DISABLE_RUNAS -D_FORTIFY_SOURCE=0
 CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
 CC_LD_RAF_OPTS += -fdata-sections -ffunction-sections -Wl,--gc-sections
 CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -no-pie
-PKG_CONFIG_LIBDIR := $(OUTPUT/pkgconfig)
-CFLAGS += $(CC_LD_RAF_OPTS)
-CXXFLAGS += $(CC_LD_RAF_OPTS)
-LDFLAGS += $(CC_LD_RAF_OPTS)
-else
-SYSROOT = /
-FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(HOST)
-FULL_GCC_CONFIG += --build=$(BUILD) --host=$(HOST)
-MUSL_VARS =
-endif
 
-# Activate colors
-CFLAGS += -fdiagnostics-color=always
-CXXFLAGS += -fdiagnostics-color=always
-LDFLAGS += -fdiagnostics-color=always
+CFLAGS   += $(CC_LD_RAF_OPTS)
+CXXFLAGS += $(CC_LD_RAF_OPTS)
+LDFLAGS  += $(CC_LD_RAF_OPTS)
 
 ifeq ($(TARGET),) ##############################################################
 

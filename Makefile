@@ -181,7 +181,7 @@ updatemusl: | .sync
 	rm -f bbox/.config bbox/.conf
 	rm -f musl/.conf $(MAKELOG)
 	cp -f cnfg/uchaos_tbl.h kdev
-	$(MAKELNX) musl/.conf -j$(NCPU)
+	make musl/.conf
 	@touch $@
 
 defconfig:
@@ -293,6 +293,7 @@ $(KDIR)/.hdrs: | $(KDIR)/.conf
 
 $(KIMG): | $(KDIR)/.hdrs
 	@$(call print_start,"","")
+	ln -sf /usr/lib/x86_64-linux-gnu/libzstd.so* $(OUTPUT)/lib # RAF, TODO
 	$(MAKELNX) -C $(KDIR) all -j$(NCPU)
 	@$(call print_stop)
 	cp -alLf $(KDIR)/arch/$(ARCH)/boot/bzImage $@
@@ -530,6 +531,8 @@ qemu_todo_2: | minz/.done
 qemu_todo_3: | ucfg/pkg-config
 
 qemu_todo_4: | qemu/src/.done
+
+qemu_todo_4: | musl/build/lib/libglib-2.0.a
 
 qemu_todo:
 	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done

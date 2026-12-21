@@ -225,7 +225,8 @@ if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   _lib_dir="$_top_dir/musl/output/lib"
   _inc_dir="$_top_dir/musl/glib-2.88.0/glib"
   printf ">>> PWD: $PWD\n>>> $_lib_dir\n>>> LDFLAGS: $LDFLAGS\n\n"
-  PKG_CONFIG_LIBDIR="$_lib_dir/pkgconfig" CFLAGS="-I$_inc_dir -I$_inc_dir/.." LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
+  PKG_CONFIG_LIBDIR="$_lib_dir/pkgconfig" CFLAGS="-I$_inc_dir -I$_inc_dir/.." \
+    LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \
     --without-default-devices \

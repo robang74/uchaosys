@@ -119,14 +119,18 @@ for i in $ld_libz $ld_glib; do # util pthread pcre2-8
   LIBA="$LIBA "$(find $path/ $mlib $glib -name lib$i.a 2>&-| head -n1)
 done
 
+PKG_CONFIG_LIBDIR=$path/pkgconfig
+
+CFLAGS="$CFLAGS -I $path/include"
+
 if [ ! -n "$ld_libz" ]; then
   luz="minz/miniz"
   if [ ! -r $luz.o ]; then
     echo
     echo "Compiling libminiz ... "
-    set -e
+    set -ex
     ${CC:-cc} $CFLAGS -c $luz.c -o $luz.o
-    set +e
+    set +ex
   fi
   OBJS="$OBJS $top_dir/$luz.o"
 else
@@ -166,12 +170,12 @@ if ! list_slirp_objs | grep -qe "\.o$"; then
   M_LIBA=$(   echo    $LIBA | sed "s/ /', '/g; s/^/'/; s/$/'/")
   cat <<EOF > musl-cross.txt
 [binaries]
-c = 'gcc' # '$CC'
-cpp = 'g++' # '$CPP'
-ar = 'ar' # '$AR'
-nm = 'nm' # '$NM'
-strip = 'strip' # '$STRIP'
-pkg-config = 'pkg-config' # '$PKGCFG'
+c = '$path/bin/x86_64-linux-musl-gcc' # '$CC'
+cpp = '$path/bin/x86_64-linux-musl-g++' # '$CPP'
+ar = '$path/bin/x86_64-linux-musl-ar' # '$AR'
+nm = '$path/bin/x86_64-linux-musl-nm' # '$NM'
+strip = '$path/bin/x86_64-linux-musl-strip' # '$STRIP'
+pkg-config = '$path/bin/pkg-config' # '$PKGCFG'
 
 [built-in options]
 c_args = [$M_CFLAGS]
@@ -189,7 +193,7 @@ cpu = '$ARCH'
 endian = '$endian'
 EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
-  meson setup $bld_dir --prefix=$path --cross-file musl-cross.txt
+  PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" meson setup $bld_dir --prefix=$path --cross-file musl-cross.txt
   ninja -j$ncpu -C $bld_dir install
   cd ..
   set +e

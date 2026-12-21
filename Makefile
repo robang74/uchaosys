@@ -507,6 +507,9 @@ distclean: deepclean
 .PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo
 .PHONY: qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
 
+$(OUTPUT)/bin/pkg-config: | ucfg/pkg-config
+	cp -arlf ucfg/pkg-config $@ # RAF,TODO: suing install is better
+
 ucfg/pkg-config: | .sync
 	@$(call print_start,"","")
 	cd ucfg && $(HOSTCC) $(EXTRA_CFLAGS) -o pkg-config main_posix.c -s -O1
@@ -528,14 +531,14 @@ qemu_todo_1: | $(OUTPUT)/.done
 
 qemu_todo_2: | minz/.done
 
-qemu_todo_3: | ucfg/pkg-config
+qemu_todo_3: | $(OUTPUT)/bin/pkg-config
 
 qemu_todo_4: | qemu/src/.done
 
 qemu_todo_5: | musl/build/lib/libglib-2.0.a
 
 qemu_todo:
-	for i in 1 2 3 4 5; do $(MAKELNX) qemu_todo_$$i; done
+	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done # RAF,TODO 5
 
 qemu: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")

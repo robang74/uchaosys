@@ -31,7 +31,7 @@ qbin="qemu-system-$ARCH"
   xppe="-pipe"                 # usually faster in compiling  but not always
   xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
   fixo="glibc-musl-fix"        # unset to not use the "frankenstein" approach
-# npie="-no-pie"  # -fPIC      # non relocable (address predicatable) executable
+  npie="-no-pie"  # -fPIC      # non relocable (address predicatable) executable
   npie=${npie:--fPIC}          # otherwise use -fPIC for static linking .so
   ldck="ies"                   # set to "yes" for the option of check @.rbs
 # ============================================================================ #
@@ -122,6 +122,7 @@ done
 PKG_CONFIG_LIBDIR=$path/pkgconfig
 
 CFLAGS="$CFLAGS -I $path/include"
+LDFLAGS="$LDFLAGS -B $path/lib"
 
 if [ ! -n "$ld_libz" ]; then
   luz="minz/miniz"
@@ -153,6 +154,7 @@ fi
 # - kernel-level acceleration (passthrough-like via TAP)
 # both should be available because they contributes jittering in different ways
 
+if false; then # ///////////////////////////////////////////////////////////////
 list_slirp_objs() { command ls -1 --color=never \
   slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
 
@@ -193,12 +195,14 @@ cpu = '$ARCH'
 endian = '$endian'
 EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
-  PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" meson setup $bld_dir --prefix=$path --cross-file musl-cross.txt
+  PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" meson setup $bld_dir \
+    --prefix=$path --cross-file musl-cross.txt
   ninja -j$ncpu -C $bld_dir install
   cd ..
   set +e
 fi
 OBJS="$OBJS $(list_slirp_objs)"
+fi # ///////////////////////////////////////////////////////////////////////////
 
 luc="libucustom"
 if [ ! -r "$luc.a" ]; then

@@ -121,8 +121,8 @@ done
 
 PKG_CONFIG_LIBDIR=$path/pkgconfig
 
-CFLAGS="$CFLAGS -I $path/include"
-LDFLAGS="$LDFLAGS -B $path/lib"
+CFLAGS="$CFLAGS -I$path/include"
+LDFLAGS="$LDFLAGS -B$path/lib"
 
 if [ ! -n "$ld_libz" ]; then
   luz="minz/miniz"

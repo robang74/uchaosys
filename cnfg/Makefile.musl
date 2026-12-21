@@ -177,7 +177,7 @@ musl-git-%:
 %: %.orig
 	@$(call print_start,$@,$^)
 	case "$@" in */*) exit 1 ;; esac
-	rm -rf $@.tmp ; mkdir $@.tmp; cd $@.tmp && $(COWPATCH) -I ../$<
+	rm -rf $@.tmp ; mkdir $@.tmp; cd $@.tmp && $(COWPATCH) -I../$<
 	test ! -d patches/$@ || cat patches/$@/* | ( cd $@.tmp && $(COWPATCH) -p1 )
 	rm -rf $@ ; mv $@.tmp $@ ; touch $@
 

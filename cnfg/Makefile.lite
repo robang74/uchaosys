@@ -189,9 +189,9 @@ else ###########################################################################
 .PHONY: all musl toolchain extra-libs glib install-glib clean
 .PHONY: install-musl install-toolchain install-meson install-libs
 
-all: musl toolchain extra-libs
+all: kernel-headers musl toolchain extra-libs
 
-install: install-musl install-toolchain install-libs
+install: install-kernel-headers install-musl install-toolchain install-libs
 
 musl: obj_musl/.lc_built
 
@@ -377,30 +377,38 @@ obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built
 
 # install targets //////////////////////////////////////////////////////////////
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-musl: | obj_musl/.lc_built
-	cd obj_musl && $(MAKE) $(MUSL_VARS) DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_musl && $(MAKE) $(MUSL_VARS) install
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)
 install-binutils: | obj_binutils/.lc_built
-	cd obj_binutils && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" DESTDIR=$(DESTDIR)$(OUTPUT) install
+	cd obj_binutils && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" install
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)
 install-gcc: | obj_gcc/.lc_built
-	cd obj_gcc && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" DESTDIR=$(DESTDIR)$(OUTPUT) install
+	cd obj_gcc && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" install
 	ln -sf $(TARGET)-gcc $(DESTDIR)$(OUTPUT)/bin/$(TARGET)-cc
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-zlib: | obj_zlib/.lc_built
-	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" install
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-pcre2: | obj_pcre2/.lc_built
-	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" install
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-zlib: | obj_zlib/.lc_built
-	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" install
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT)
 install-pcre2: | obj_pcre2/.lc_built
-	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
+	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" install
 
+# DESTDIR=$(DESTDIR)$(OUTPUT)
 install-glib: install-meson | obj_glib/.lc_built
-	$(NINJIA) -C obj_glib DESTDIR=$(DESTDIR)$(OUTPUT) install
+	$(NINJIA) -C obj_glib install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

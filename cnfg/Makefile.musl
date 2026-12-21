@@ -234,7 +234,7 @@ glib:
 
 install: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) $@
+	cd $(BUILD_DIR) && $(MAKE) DESTDIR=$(OUTPUT) $@
 
 endif
 

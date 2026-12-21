@@ -220,10 +220,10 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) all
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl -j$(NCPU) install
 	# RAF,TODO: this might be resolved by DEST= install
-	cd $(OUTPUT) && test -L $(X86_DIR) \
-	|| { tar -C $(X86_DIR) -c . | tar -x \
-	  && rm -rf $(X86_DIR) && ln -sf . $(X86_DIR); }
-	for d in $(INCLUDS); do cp -arf $(BLD_DIR)/obj_$$d/include $(OUTPUT); done
+	# cd $(OUTPUT) && test -L $(X86_DIR) \
+	# || { tar -C $(X86_DIR) -c . | tar -x \
+	#   && rm -rf $(X86_DIR) && ln -sf . $(X86_DIR); }
+	# for d in $(INCLUDS); do cp -arf $(BLD_DIR)/obj_$$d/include $(OUTPUT); done
 	@$(call print_stop)
 	touch $@
 

@@ -233,13 +233,13 @@ all: _reqrs_
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) $@
 
-glib: _reqrs_
-	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) $@
-
 install: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) DESTDIR=$(OUTPUT) $@
+	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) $@
+
+glib: $(MSLDIR)/output/.done
+	@$(call print_start,$@,$^)
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 OUTPUT=$(MSLDIR)/output $@
 
 endif
 

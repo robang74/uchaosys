@@ -142,7 +142,6 @@ uzpack: | zcmd/uzpack
 
 $(SDIR)/.done: cnfg/musl-gcc-cp-make-lang-in.patch | musl/.conf
 	@$(call print_start,"","Wait downloading sources ...")
-	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl extract_all -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extract_all -j$(NCPU)
 	patch -Rfp1 --dry-run < $^ >&- || patch -p1 < $^
 	@$(call print_stop)
@@ -214,6 +213,10 @@ copysrc:
 # target: toolchain ////////////////////////////////////////////////////////////
 .PHONY: toolchain storage restore freeze defrost _toolchain
 
+X86_DIR := $(ARCH)-linux-musl
+BLD_DIR := musl/build/local/$(X86_DIR)
+INCLUDS := gcc/gcc musl/obj sysroot
+
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	make $(OUTPUT)/bin/pkg-config
@@ -227,10 +230,6 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	# for d in $(INCLUDS); do cp -arf $(BLD_DIR)/obj_$$d/include $(OUTPUT); done
 	@$(call print_stop)
 	touch $@
-
-X86_DIR := x86_64-linux-musl
-BLD_DIR := musl/build/local/x86_64-linux-musl
-INCLUDS := gcc/gcc musl/obj sysroot
 
 $(MUSLTGZ): $(OUTPUT)/.done
 	@test -e $@ || make storage
@@ -325,6 +324,9 @@ bbox/.conf: | bbox/.config
 	@$(call print_stop)
 	touch $@
 
+#
+# RAF,TODO: includes the extra flags into makelnx
+#
 bbox/busybox.elf: | bbox/.conf
 	@$(call print_start,"","")
 	rm -f $@
@@ -364,6 +366,9 @@ $(LNXPATH): | $(KDIR)
 
 $(KDIR)/System.map: $(KIMG)
 
+#
+# RAF,TODO: change all the -mavx2 in -march x86 v3
+#
 kdev/$(KMOD): $(KDIR)/System.map | $(LNXPATH) $(MUSLTGZ)
 	@$(call print_start,"","")
 	$(MAKELNX) -C kdev dist -j$(NCPU) \
@@ -444,10 +449,13 @@ $(VDIR)/.done:
 	@$(MAKELNX) $(VDIR)/initramfs.cpio.gz
 	touch $@
 
+#
+# RAF,TODO: makelnx w/ host pre-compilation is another story
+# and the extra flags are mutually exclusive with the host's ones
+#
 #musl/output/lib/libglib-2.0.a:
 musl/build/lib/libglib-2.0.a:
 	@$(call print_start,"","")
-	# $(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl install-binutils -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl glib -j$(NCPU)
 	@$(call print_stop)
 
@@ -513,9 +521,8 @@ distclean: deepclean
 	@$(call print_stop)
 
 # target: build related ////////////////////////////////////////////////////////
-.PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo
-.PHONY: qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
-.PHONY: pkg-config
+.PHONY: buildemu _buildemu buildsys qemu-arm64 pkg-config
+.PHONY: qemu_todo qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
 
 ucfg/pkg-config: | .sync
 	@$(call print_start,"","")
@@ -523,7 +530,7 @@ ucfg/pkg-config: | .sync
 
 $(OUTPUT)/bin/pkg-config: | ucfg/pkg-config
 	mkdir -p $(shell dirname $@)
-	cp -arlf ucfg/pkg-config $@ # RAF,TODO: suing install is better
+	cp -arlf ucfg/pkg-config $@ # RAF,TODO: using install is better
 
 pkgconfig: | $(OUTPUT)/bin/pkg-config
 
@@ -544,12 +551,12 @@ qemu_todo_1: | $(OUTPUT)/.done
 
 qemu_todo_2: | minz/.done
 
-qemu_todo_3: | qemu/src/.done
+qemu_todo_3: | musl/build/lib/libglib-2.0.a
 
-qemu_todo_4: | musl/build/lib/libglib-2.0.a
+qemu_todo_4: | qemu/src/.done
 
 qemu_todo:
-	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done # RAF,TODO 5
+	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
 
 qemu: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")

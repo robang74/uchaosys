@@ -7,21 +7,24 @@
 shft() { eval sed -e 's/^/\\t/' -e \"s,$top_dir/,local::qemu/,\"; }
 prnt() { echo "$@" | tr ' ' '\n' | sort | shft; }
 
+export ARCH="${ARCH:-x86_64}"
+
 url_site="https://github.com/robang74/qemu"
 url_path="/archive/refs/tags/"
 url_name="v10.2.3.tar.gz"
 
 dwnl_cmd="wget -c"
 infl_cmd="tar -xzf"
+qbin="qemu-system-$ARCH"
 
 bin_dir="bin"
 src_dir="src"
-top_dir=$PWD
-dst_dir=$(realpath $PWD/output)
-
-export ARCH="${ARCH:-x86_64}"
-out_dir="$PWD/$bin_dir"
-qbin="qemu-system-$ARCH"
+top_dir=$(realpath $PWD)
+dst_dir="$top_dir/output"
+prj_dir=$(realpath $top_dir/../)
+msl_dir="$prj_dir/musl/"
+out_dir="$msl_dir/output"
+trg_dir="$out_dir/${ARCH}-linux-musl"
 
 # PARAMETRIC BUILDING # ====================================================== #
 #
@@ -91,36 +94,45 @@ cp -af minikvm.mak $src_dir/configs/devices/x86_64-softmmu/ || exit 1
 
 ################################################################################
 
-path="$(realpath $PWD/../musl/output)"
-export PATH="$path/bin:$path/$ARCH/bin:$PATH"
-export CFLAGS="-O2 -march=x86-64-v3 -fdata-sections -ffunction-sections -fno-stack-protector -falign-functions=32 $xppe -Wno-unused-parameter $EXTRA_CFLAGS"
-export LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries -Wl,--gc-sections  $xppe  -Wno-unused-parameter"
+#export      PATH="$out_dir/bin:$trg_dir/bin:$out_dir/sbin:$out_dir"
+#
+# RAF,TODO: the flags definition are repeated elsewhere, unification required
+#
+export     CFLAGS="-O2 -march=x86-64-v3 -fdata-sections -ffunction-sections"
+  CFLAGS="$CFLAGS -fno-stack-protector -falign-functions=32 -Wno-unused-parameter"
+  CFLAGS="$CFLAGS -Wno-unused-parameter $xppe $EXTRA_CFLAGS"
+export    LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries"
+LDFLAGS="$LDFLAGS -Wl,--gc-sections -Wno-unused-parameter $xppe"
 
-export CROSS_COMPILE=$path/bin/$ARCH-linux-musl-
+export CROSS_COMPILE=$out_dir/bin/$ARCH-linux-musl-
 export    CPP="${CROSS_COMPILE}g++"
 export     CC="${CROSS_COMPILE}gcc"
 export     LD="${CROSS_COMPILE}ld"
 export     AR="${CROSS_COMPILE}ar"
 export     NM="${CROSS_COMPILE}nm"
 export  STRIP="${CROSS_COMPILE}strip"
-export  MESON="$path/bin/meson.pyz"
-export PKGCFG="$(realpath $PWD/../ucfg/pkg-config)"
+export  MESON="$out_dir/bin/meson.pyz"
+export PKGCFG="$prj_dir/ucfg/pkg-config"
 
 mkdir -p $bld_dir
 
 ################################################################################
 
+#
+# RAF,TODO: this stuff should be compiled with the cross-musl toolchain
+#
+
 LIBA=""
 glib="/usr/lib/${ARCH}-linux-gnu"
 mlib="/usr/lib/${ARCH}-linux-musl"
 #for i in $ld_libz $ld_glib; do # util pthread pcre2-8
-#  LIBA="$LIBA "$(find $path/ $mlib $glib -name lib$i.a 2>&-| head -n1)
+#  LIBA="$LIBA "$(find $out_dir/ $mlib $glib -name lib$i.a 2>&-| head -n1)
 #done
 
-PKG_CONFIG_LIBDIR="$path/lib/pkgconfig"
+PKG_CONFIG_LIBDIR="$out_dir/lib/pkgconfig"
 
-CFLAGS="$CFLAGS -isystem $path/include"
-LDFLAGS="$LDFLAGS -B$path/lib"
+CFLAGS="$CFLAGS -isystem $out_dir/include"
+LDFLAGS="$LDFLAGS -B$out_dir/lib"
 
 if [ ! -n "$ld_libz" ]; then
   luz="minz/miniz"
@@ -156,7 +168,7 @@ fi
 #  slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
 #
 #if ! list_slirp_objs | grep -qe "\.o$"; then
-if [ ! -e $path/lib/libslirp.a ]; then
+if [ ! -e $out_dir/lib/libslirp.a ]; then
   echo "Compiling libslirp ... "
   echo
   set -e
@@ -169,7 +181,7 @@ if [ ! -e $path/lib/libslirp.a ]; then
   M_CFLAGS=$( echo  $CFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   cat <<EOF > musl-cross.txt
 [constants]
-output = '$path'
+output = '$out_dir'
 target = 'x86_64-linux-musl'
 sysroot = output
 tools = output / 'bin'
@@ -205,14 +217,14 @@ set -x
   PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR" CXXFLAGS="$CFLAGS" \
     meson setup --wipe $bld_dir --prefix=/ --cross-file musl-cross.txt \
       --strip --buildtype=minsize
-  DESTDIR="$path" ninja -j$ncpu -C $bld_dir install
+  DESTDIR="$out_dir" ninja -j$ncpu -C $bld_dir install
 set +x
   cd ..
   set +e
 fi
 #OBJS="$OBJS $(list_slirp_objs)"
 
-CFLAGS="$CFLAGS -isystem $path/include/slirp"
+CFLAGS="$CFLAGS -isystem $out_dir/include/slirp"
 
 luc="libucustom"
 if [ ! -r "$luc.a" ]; then

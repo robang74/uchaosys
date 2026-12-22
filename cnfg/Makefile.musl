@@ -59,6 +59,8 @@ REL_TOP = ../../..
 
 COWPATCH = $(CURDIR)/cowpatch.sh
 
+MESON = $(OUTPUT)/bin/meson.pyz
+
 -include config.mak
 
 ARCH         ?= x86_64
@@ -92,7 +94,6 @@ deepclean: veryclean
 
 distclean: deepclean
 	rm -rf $(SOURCES)/
-
 
 # Rules for downloading and verifying sources. Treat an external SOURCES path as
 # immutable and do not try to download anything into it.
@@ -192,7 +193,9 @@ extract_all: | $(SRC_DIRS)
 ifeq ($(TARGET),)
 
 all:
+	@echo
 	@echo TARGET must be set via config.mak or command line.
+	@echo
 	@exit 1
 
 else
@@ -224,21 +227,17 @@ $(BUILD_DIR)/config.mak: | $(BUILD_DIR)/Makefile
 	$(if $(LINUX_VER),"LINUX_SRCDIR = $(REL_TOP)/linux-$(LINUX_VER)") \
 	"-include $(REL_TOP)/config.mak"
 
-all: | $(BUILD_DIR)/config.mak
+all:     | $(BUILD_DIR)/config.mak
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) $@
+	$(MAKE) -C $(BUILD_DIR) $@
 
-glib: | $(BUILD_DIR)/config.mak
+glib:    | $(BUILD_DIR)/config.mak
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) $@
+	$(MAKE) -C $(BUILD_DIR) $@
 
 install: | $(BUILD_DIR)/config.mak
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) DESTDIR=$(OUTPUT) $@
-
-install-binutils: | $(BUILD_DIR)/config.mak
-	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) DESTDIR=$(OUTPUT) $@
+	$(MAKE) -C $(BUILD_DIR) DESTDIR=$(OUTPUT) $@
 
 endif
 

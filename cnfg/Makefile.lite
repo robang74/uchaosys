@@ -7,7 +7,6 @@
 NCPU   ?= $(shell nproc 2>/dev/null || echo 1)
 MSLDIR ?= $(shell realpath $(CURDIR)/../../..)
 OUTPUT ?= $(MSLDIR)/output
-#OUTPUT := $(CURDIR)/output
 
 BINUTILS_SRCDIR = BINUTILS_SRCDIR_not_set
 GCC_SRCDIR = GCC_SRCDIR_not_set
@@ -71,6 +70,12 @@ MAKE +=  ac_cv_have_decl_basename=no
 MAKE +=  ac_cv_func_basename=no
 MAKE += MAKEINFO=false
 
+NINJA = ninja -j$(NCPU)
+
+# FULL_MUSL_CONFIG = --prefix= --host=$(TARGET) --disable-fortify --disable-werror \
+# 	--with-sysroot=$(SYSROOT) --libdir=/lib --disable-multilib --disable-shared \
+# 	$(COMMON_CONFIG) $(TOOLCHAIN_CONFIG) $(MUSL_CONFIG)
+
 FULL_BINUTILS_CONFIG = --disable-separate-code \
 	$(COMMON_CONFIG) $(BINUTILS_CONFIG) $(TOOLCHAIN_CONFIG) \
 	--disable-werror \
@@ -99,15 +104,12 @@ FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG)   --disable-fortif
 FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvxs --disable-fortify
 FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET)                  --disable-fortify
 
-NINJA := ninja -j$(NCPU)
-MESON := $(OUTPUT)/bin/meson.pyz
-
 #--prefix=$(MSLDIR)/output
 FULL_GLIB_CONFIG = --prefix=$(OUTPUT) --buildtype=release \
  --prefer-static --optimization 1 -Dxattr=false \
  --cross-file=$(CURDIR)/musl-cross.ini -Dselinux=disabled \
  -Ddocumentation=false -Dintrospection=disabled \
- -Dtests=false -Dman-pages=disabled \
+ -Dtests=false -Dman-pages=disabled --strip \
  -Dlibffi:ffi-debug=false -Dlibffi:doc=false \
  -Dlibffi:ffi-build-versioned=false -Dlibffi:tests=false \
  -Dpcre2:grep=false -Dpcre2:jit=disabled -Dglib_debug=disabled \
@@ -119,10 +121,10 @@ FULL_GLIB_CONFIG = --prefix=$(OUTPUT) --buildtype=release \
  -Ddefault_library=static -Dinstalled_tests=false \
  -Dlibelf=disabled -Ddtrace=disabled -Dsystemtap=disabled \
  -Dsysprof=disabled -Dnls=disabled -Dlibmount=disabled \
- --strip --includedir $(OUTPUT)/include/ # --wrap-mode=nofallback
+--includedir $(OUTPUT)/include/ # --wrap-mode=nofallback
 
 ifneq ($(NATIVE),)
-HOST:=$(TARGET)
+HOST := $(TARGET)
 endif
 
 ifeq ($(BUILD),)
@@ -166,21 +168,20 @@ CFLAGS   += -fdiagnostics-color=always
 CXXFLAGS += -fdiagnostics-color=always
 LDFLAGS  += -fdiagnostics-color=always
 
-# -no-pie -pipe -fPIC -march=x86-64-v3
+#
+# RAF,TODO: the same flags definitions appears elsewhere, to unify
+#
 CC_LD_RAF_OPTS := -O1 -g0 -s -falign-functions=32 -march=x86-64-v3
 CC_LD_RAF_OPTS += -D_DISABLE_CXL -D_DISABLE_RUNAS -D_FORTIFY_SOURCE=0
-CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
+CC_LD_RAF_OPTS += -Wno-missing-include-dirs -fno-semantic-interposition
 CC_LD_RAF_OPTS += -fdata-sections -ffunction-sections -Wl,--gc-sections
-CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -no-pie
-CC_LD_RAF_OPTS += -I$(OUTPUT)/include -B$(OUTPUT)/lib -L$(OUTPUT)/lib
-CC_LD_RAF_OPTS += -Wno-missing-include-dirs -fPIC
+CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
+CC_LD_RAF_OPTS += -isystem $(OUTPUT)/include -B$(OUTPUT)/lib -L$(OUTPUT)/lib
+CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -no-pie -fPIC
 
-CFLAGS   += $(CC_LD_RAF_OPTS)
-# -I$(CURDIR)/obj_sysroot/include -I$(OUTPUT)/include -B$(OUTPUT)/lib -I$(OUTPUT)/$(ARCH)-linux-musl/include -B$(OUTPUT)/$(ARCH)-linux-musl/lib
-CXXFLAGS += $(CC_LD_RAF_OPTS) 
-# -I$(CURDIR)/obj_sysroot/include -I$(OUTPUT)/include -B$(OUTPUT)/lib -I$(OUTPUT)/$(ARCH)-linux-musl/include -B$(OUTPUT)/$(ARCH)-linux-musl/lib
-LDFLAGS  += $(CC_LD_RAF_OPTS) 
-# -L$(CURDIR)/obj_sysroot/lib     -L$(OUTPUT)/lib     -B$(OUTPUT)/lib -L$(OUTPUT)/$(ARCH)-linux-musl/lib     -B$(OUTPUT)/$(ARCH)-linux-musl/lib
+CFLAGS   += $(CC_LD_RAF_OPTS)  -static
+CXXFLAGS += $(CC_LD_RAF_OPTS)  -static
+LDFLAGS  += $(CC_LD_RAF_OPTS) --static
 
 ifeq ($(TARGET),) ##############################################################
 
@@ -303,7 +304,7 @@ obj_%:
 obj_sysroot/include:
 	mkdir -p $@
 
-obj_sysroot/usr: | obj_sysroot
+obj_sysroot/usr:   | obj_sysroot
 	ln -sf . $@
 
 obj_sysroot/lib32: | obj_sysroot
@@ -363,21 +364,20 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" # DESTDIR=$(CURDIR)/obj_sysroot install
 	touch $@
 
-#--reconfigure
-#PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" CFLAGS="$(CFLAGS)" CXXLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS)"
+# --reconfigure
+# PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" CFLAGS="$(CFLAGS)" CXXLAGS="$(CXXFLAGS)" LDFLAGS="$(LDFLAGS)"
 obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	sed -e 's,__OUTPUT__,$(OUTPUT),' \
 	    $(MSLDIR)/../cnfg/glib-musl-cross.ini > musl-cross.ini
 	ln -sf ../glib-2.88.0.orig/.gitlab-ci/ $(MSLDIR)/glib-2.88.0/.gitlab-ci
 	chmod +x $(MSLDIR)/glib-2.88.0/.gitlab-ci/thorough-test-wrapper.sh
-	cd obj_glib && CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS) -B$(OUTPUT)/lib" CXXLAGS="$(CXXFLAGS)" \
-	    PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(MESON) setup \
-	        $(FULL_GLIB_CONFIG) --wipe . ../src_glib
+	cd obj_glib && CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS) -B$(OUTPUT)/lib" \
+	  CXXLAGS="$(CXXFLAGS)" PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" $(MESON) \
+	    setup $(FULL_GLIB_CONFIG) --wipe . ../src_glib
 	touch $@
 
 obj_glib/.lc_built: | obj_glib/.lc_configured
-	( cd obj_glib && $(NINJA) all ) ||\
-	{ rm -f obj_glib/.lc_configured; exit 1; }
+	( $(NINJA) -C obj_glib all )||{ rm -f obj_glib/.lc_configured; exit 1; }
 	touch $@
 
 obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built
@@ -409,7 +409,7 @@ install-pcre2: | obj_pcre2/.lc_built
 
 # DESTDIR=$(DESTDIR)$(OUTPUT)
 install-glib: install-meson | obj_glib/.lc_built
-	cd obj_glib && $(NINJA) install
+	$(NINJA) -C obj_glib install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

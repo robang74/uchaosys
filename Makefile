@@ -43,6 +43,8 @@ OPTS         := ARCH=$(ARCH) CROSS_COMPILE=$(CCPREFIX)
 OPTS         += CCPREFIX=$(CCPREFIX) KERNVER=$(KERNVER)
 OPTS         += EXTRA_CFLAGS="$(EXTRA_CFLAGS)" PATH=$(PATH)
 
+VIMG_RAMFS   := virt/initramfs.cpio.gz
+
 KDIR_FILES   := $(addprefix $(KDIR)/, vmlinux bzImage System.map)
 VIRT_FILES   := $(addprefix virt/, *.bin *.rom .done $(QBIN) initramfs.cpio.gz bzImage)
 CONF_FILES   := $(addsuffix /.conf, bbox musl $(KDIR))
@@ -57,7 +59,7 @@ MAKELNX      := $(MAKE) $(OPTS)
 MAKELOG      := make.log
 
 TRGDONE      := ucfg/pkg-config $(MUSLTGZ) bbox/busybox.elf
-TRGDONE      += kdev/$(KMOD) virt/initramfs.cpio.gz $(KIMG) qemu/output/$(QBIN)
+TRGDONE      += kdev/$(KMOD) $(VIMG_RAMFS) $(KIMG) qemu/output/$(QBIN)
 TRGDONE      += usrl/uchaosbox kdev/uckaos kdev/umkaos zcmd/uzpack prnd/RNG_test
 
 define print_size
@@ -431,7 +433,7 @@ $(CPIOTMP)/.done: | bbox/busybox.elf kdev/$(KMOD) usrl/uchaosbox zcmd/uzpack
 	ln -sf busybox $(CPIOTMP)/bin/sh
 	touch $@
 
-$(VDIR)/initramfs.cpio.gz: | $(CPIOTMP)/.done
+$(VIMG_RAMFS): | $(CPIOTMP)/.done
 	@$(call print_start,"","")
 	mkdir -p $(VDIR) &&	cd $(VDIR) && sh start.sh -U
 	@$(call print_size,$@,k,KB)
@@ -443,10 +445,7 @@ $(VDIR)/$(KIMG): | $(KIMG)
 $(VDIR)/$(QBIN): | qemu/output/$(QBIN)
 	cp -alf qemu/output/* $(VDIR)/
 
-$(VDIR)/.done:
-	@$(MAKELNX) $(VDIR)/$(KIMG)
-	@$(MAKELNX) $(VDIR)/$(QBIN)
-	@$(MAKELNX) $(VDIR)/initramfs.cpio.gz
+$(VDIR)/.done: $(VDIR)/$(KIMG) $(VDIR)/$(QBIN) $(VIMG_RAMFS)
 	touch $@
 
 #
@@ -595,7 +594,7 @@ buildall: .sync
 
 qemurset:
 	@$(call print_start,"","")
-	rm -rf $(CPIOTMP)/virt $(CPIOTMP)/.done
+	rm -rf $(CPIOTMP)/virt $(CPIOTMP)/.done $(VDIR)/.done $(VIMG_RAMFS)
 	$(MAKELNX) $(VDIR)/.done
 
 qemutest: | $(VDIR)/.done

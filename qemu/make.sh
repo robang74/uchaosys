@@ -121,7 +121,7 @@ mlib="/usr/lib/${ARCH}-linux-musl"
 
 PKG_CONFIG_LIBDIR=$path/pkgconfig
 
-CFLAGS="$CFLAGS -I$path/include"
+CFLAGS="$CFLAGS -isystem $path/include -isystem $path/include/slirp"
 LDFLAGS="$LDFLAGS -B$path/lib"
 
 if [ ! -n "$ld_libz" ]; then
@@ -216,7 +216,7 @@ LIBA="$LIBA $top_dir/$bld_dir/$luc.a"
 ################################################################################
 
 cd $bld_dir
-CFLAGS="$CFLAGS -I$PWD $xlto $npie"
+CFLAGS="$CFLAGS $xlto $npie"
 hd="/usr/include"; cp $hd/zlib.h $hd/zconf.h . || exit 1
 
 printf "\n>>> Static libraries found:\n"
@@ -229,7 +229,7 @@ LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIB
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   PKG_CONFIG_LIBDIR=/home/roberto/robang74/uchaosys/musl/output/lib/pkgconfig \
-  CFLAGS="" LDFLAGS="" time -p ../$src_dir/configure -j$ncpu \
+  time -p ../$src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \
     --without-default-devices \

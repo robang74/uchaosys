@@ -63,11 +63,18 @@ LIBTOOL_ARG += HAVE_DECL_BASENAME=0
 MAKE += HAVE_DECL_BASENAME=0
 MAKE += MULTILIB_OSDIRNAMES=
 MAKE += INFO_DEPS= infodir=
-MAKE += ac_cv_prog_lex_root=lex.yy
+MAKE +=  ac_cv_prog_lex_root=lex.yy
 MAKE += gcc_cv_have_decl_basename=no
 MAKE +=  ac_cv_have_decl_basename=no
 MAKE +=  ac_cv_func_basename=no
 MAKE += MAKEINFO=false
+
+NINJA = ninja -j$(NCPU)
+MESON = $(OUTPUT)/bin/meson.pyz
+
+# FULL_MUSL_CONFIG = --prefix= --host=$(TARGET) --disable-fortify --disable-werror \
+# 	--with-sysroot=$(SYSROOT) --libdir=/lib --disable-multilib --disable-shared \
+# 	$(COMMON_CONFIG) $(TOOLCHAIN_CONFIG) $(MUSL_CONFIG)
 
 FULL_BINUTILS_CONFIG = --disable-separate-code \
 	$(COMMON_CONFIG) $(BINUTILS_CONFIG) $(TOOLCHAIN_CONFIG) \
@@ -97,9 +104,6 @@ FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG)
 FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvx
 FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET)
 
-NINJIA := ninjia -j$(NCPU)
-MESON  := $(OUTPUT)/bin/meson.pyz
-
 FULL_GLIB_CONFIG = --prefix= --host=$(TARGET)    \
   --with-sysroot=$(SYSROOT) --buildtype=release   \
   -Ddocumentation=false -Dintrospection=disabled   \
@@ -109,7 +113,7 @@ FULL_GLIB_CONFIG = --prefix= --host=$(TARGET)    \
 # --cross-file=cross_musl.txt \
 
 ifneq ($(NATIVE),)
-HOST:=$(TARGET)
+HOST := $(TARGET)
 endif
 
 ifeq ($(BUILD),)
@@ -118,6 +122,10 @@ TARGET_CANON = $(shell cd $(GCC_SRCDIR) && ./config.sub $(TARGET))
 BUILD = $(GUESS)$(if $(subst $(TARGET_CANON),,$(GUESS)),,xx)
 endif
 
+#
+# RAF,TODO: potentially here pkg-config can be available as long as
+# it would be provided by the native host toolchain, initially.
+#
 ifeq ($(HOST),)
 SYSROOT = /$(TARGET)
 FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(BUILD)
@@ -143,12 +151,12 @@ obj_gcc/.lc_configured: obj_binutils/.lc_built
 else
 SYSROOT = /
 FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(HOST)
-FULL_GCC_CONFIG += --build=$(BUILD) --host=$(HOST)
+FULL_GCC_CONFIG      += --build=$(BUILD) --host=$(HOST)
 MUSL_VARS =
 endif
 
 # Activate colors
-CFLAGS += -fdiagnostics-color=always
+CFLAGS   += -fdiagnostics-color=always
 CXXFLAGS += -fdiagnostics-color=always
 
 ifeq ($(TARGET),) ##############################################################
@@ -270,7 +278,7 @@ obj_%:
 obj_sysroot/include:
 	mkdir -p $@
 
-obj_sysroot/usr: | obj_sysroot
+obj_sysroot/usr:   | obj_sysroot
 	ln -sf . $@
 
 obj_sysroot/lib32: | obj_sysroot
@@ -354,12 +362,6 @@ install-binutils: | obj_binutils/.lc_built
 install-gcc: | obj_gcc/.lc_built
 	cd obj_gcc && $(MAKE) MAKE="$(MAKE) $(LIBTOOL_ARG)" DESTDIR=$(DESTDIR)$(OUTPUT) install
 	ln -sf $(TARGET)-gcc $(DESTDIR)$(OUTPUT)/bin/$(TARGET)-cc
-
-install-zlib: | obj_zlib/.lc_built
-	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
-
-install-pcre2: | obj_pcre2/.lc_built
-	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
 
 install-zlib: | obj_zlib/.lc_built
 	cd obj_zlib && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install

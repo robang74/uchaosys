@@ -93,7 +93,6 @@ deepclean: veryclean
 distclean: deepclean
 	rm -rf $(SOURCES)/
 
-
 # Rules for downloading and verifying sources. Treat an external SOURCES path as
 # immutable and do not try to download anything into it.
 
@@ -177,7 +176,7 @@ musl-git-%:
 %: %.orig
 	@$(call print_start,$@,$^)
 	case "$@" in */*) exit 1 ;; esac
-	rm -rf $@.tmp ; mkdir $@.tmp; cd $@.tmp && $(COWPATCH) -I ../$<
+	rm -rf $@.tmp ; mkdir $@.tmp; cd $@.tmp && $(COWPATCH) -I../$<
 	test ! -d patches/$@ || cat patches/$@/* | ( cd $@.tmp && $(COWPATCH) -p1 )
 	rm -rf $@ ; mv $@.tmp $@ ; touch $@
 
@@ -192,10 +191,14 @@ extract_all: | $(SRC_DIRS)
 ifeq ($(TARGET),)
 
 all:
+	@echo
 	@echo TARGET must be set via config.mak or command line.
+	@echo
 	@exit 1
 
 else
+
+.PHONY: all glib install _reqrs_
 
 $(BUILD_DIR):
 	@$(call print_start,$@,$^)
@@ -224,15 +227,17 @@ $(BUILD_DIR)/config.mak: | $(BUILD_DIR)
 	$(if $(LINUX_VER),"LINUX_SRCDIR = $(REL_TOP)/linux-$(LINUX_VER)") \
 	"-include $(REL_TOP)/config.mak"
 
-all: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
+_reqrs_: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
+
+all: _reqrs_
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) $@
 
-glib:
+glib: _reqrs_
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) $@
 
-install: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
+install: _reqrs_
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) $@
 

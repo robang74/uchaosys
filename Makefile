@@ -218,11 +218,11 @@ BLD_DIR := musl/build/local/$(X86_DIR)
 INCLUDS := gcc/gcc musl/obj sysroot
 
 $(OUTPUT)/.done: | $(SDIR)/.done
-	@$(call print_start,"","")
-	make $(OUTPUT)/bin/pkg-config
-	#$(MAKELNX) HOSTCC=$(HOSTCC) TOPDIR=$(CURDIR)/musl -C musl install -j$(NCPU)
+	@$(call print_start,"","musl all")
 	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl -j$(NCPU) all
+	@$(call print_start,"","musl install")
 	$(MAKELNX) HOSTCC=$(HOSTCC) MSLDIR=$(CURDIR)/musl -C musl -j$(NCPU) install
+	make $(OUTPUT)/bin/pkg-config
 	# RAF,TODO: this might be resolved by DEST= install
 	# cd $(OUTPUT) && test -L $(X86_DIR) \
 	# || { tar -C $(X86_DIR) -c . | tar -x \
@@ -516,8 +516,8 @@ distclean: deepclean
 	@$(call print_start,"","Removing everything")
 	cd qemu && sh make.sh $@
 	make -C zcmd $@
-	rm -rf $(SDIR)/
 	make -C zig $@
+	rm -rf $(SDIR)
 	@$(call print_stop)
 
 # target: build related ////////////////////////////////////////////////////////
@@ -587,8 +587,7 @@ buildemu: buildsys
 
 buildall: .sync
 	@$(call print_start,"","")
-	for tg in .defcfg _sources _buildemu; do \
-	  $(MAKELNX) $$tg || exit 1; done; sync
+	make sources && make buildemu
 	@$(call print_stop)
 
 # targets: qemu related ////////////////////////////////////////////////////////

@@ -135,6 +135,17 @@ endif
 
 ifeq ($(HOST),)
 SYSROOT = /$(TARGET)
+#
+# RAF,TODO: the same flags definitions appears elsewhere, to unify
+#
+# CC_LD_RAF_OPTS := -O1 -g0 -s -falign-functions=32 -march=x86-64-v3
+# CC_LD_RAF_OPTS += -D_DISABLE_CXL -D_DISABLE_RUNAS -D_FORTIFY_SOURCE=0
+# CC_LD_RAF_OPTS += -Wno-missing-include-dirs -fno-semantic-interposition
+# CC_LD_RAF_OPTS += -fdata-sections -ffunction-sections -Wl,--gc-sections
+# CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
+# CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -no-pie -fPIC
+# CC_LD_RAF_OPTS += -isystem $(OUTPUT)/include -B$(OUTPUT)/lib -L$(OUTPUT)/lib
+#
 FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(BUILD)
 FULL_GCC_CONFIG += --with-build-sysroot=$(CURDIR)/obj_sysroot \
 	AR_FOR_TARGET=$(PWD)/obj_binutils/binutils/ar \
@@ -168,20 +179,10 @@ CFLAGS   += -fdiagnostics-color=always
 CXXFLAGS += -fdiagnostics-color=always
 LDFLAGS  += -fdiagnostics-color=always
 
-#
-# RAF,TODO: the same flags definitions appears elsewhere, to unify
-#
-CC_LD_RAF_OPTS := -O1 -g0 -s -falign-functions=32 -march=x86-64-v3
-CC_LD_RAF_OPTS += -D_DISABLE_CXL -D_DISABLE_RUNAS -D_FORTIFY_SOURCE=0
-CC_LD_RAF_OPTS += -Wno-missing-include-dirs -fno-semantic-interposition
-CC_LD_RAF_OPTS += -fdata-sections -ffunction-sections -Wl,--gc-sections
-CC_LD_RAF_OPTS += -Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries
-CC_LD_RAF_OPTS += -isystem $(OUTPUT)/include -B$(OUTPUT)/lib -L$(OUTPUT)/lib
-CC_LD_RAF_OPTS += -fno-stack-protector -flto=$$(nproc) -fno-plt -no-pie -fPIC
-
-CFLAGS   += $(CC_LD_RAF_OPTS)  -static
-CXXFLAGS += $(CC_LD_RAF_OPTS)  -static
-LDFLAGS  += $(CC_LD_RAF_OPTS) --static
+# Activate custom options
+CFLAGS   += $(CC_LD_RAF_OPTS)
+CXXFLAGS += $(CC_LD_RAF_OPTS)
+LDFLAGS  += $(CC_LD_RAF_OPTS)
 
 ifeq ($(TARGET),) ##############################################################
 
@@ -196,9 +197,9 @@ else ###########################################################################
 .PHONY: all musl toolchain extra-libs glib install-glib clean
 .PHONY: install-musl install-toolchain install-meson install-libs
 
-all: kernel-headers musl toolchain extra-libs
+all: musl toolchain extra-libs
 
-install: install-kernel-headers install-musl install-toolchain install-libs
+install: install-musl install-toolchain install-libs
 
 musl: obj_musl/.lc_built
 
@@ -206,7 +207,7 @@ toolchain: gcc binutils
 
 extra-libs: zlib pcre2
 
-install-toolchain: install-gcc install-binutils
+install-toolchain: install-gcc install-binutils install-kernel-headers
 
 install-libs: install-pcre2 install-zlib
 

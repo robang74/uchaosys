@@ -59,8 +59,6 @@ REL_TOP = ../../..
 
 COWPATCH = $(CURDIR)/cowpatch.sh
 
-MESON = $(OUTPUT)/bin/meson.pyz
-
 -include config.mak
 
 ARCH         ?= x86_64
@@ -200,7 +198,9 @@ all:
 
 else
 
-$(BUILD_DIR): | $(SRC_DIRS)
+.PHONY: all glib install _reqrs_
+
+$(BUILD_DIR):
 	@$(call print_start,$@,$^)
 	mkdir -p $@
 
@@ -208,7 +208,7 @@ $(BUILD_DIR)/Makefile: | $(BUILD_DIR)
 	@$(call print_start,$@,$^)
 	ln -sf $(REL_TOP)/litecross/Makefile $@
 
-$(BUILD_DIR)/config.mak: | $(BUILD_DIR)/Makefile
+$(BUILD_DIR)/config.mak: | $(BUILD_DIR)
 	@$(call print_start,$@,$^)
 	printf >$@ '%s\n' \
 	"TARGET = $(TARGET)" \
@@ -227,17 +227,19 @@ $(BUILD_DIR)/config.mak: | $(BUILD_DIR)/Makefile
 	$(if $(LINUX_VER),"LINUX_SRCDIR = $(REL_TOP)/linux-$(LINUX_VER)") \
 	"-include $(REL_TOP)/config.mak"
 
-all:     | $(BUILD_DIR)/config.mak
-	@$(call print_start,$@,$^)
-	$(MAKE) -C $(BUILD_DIR) $@
+_reqrs_: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
 
-glib:    | $(BUILD_DIR)/config.mak
+all: _reqrs_
 	@$(call print_start,$@,$^)
-	$(MAKE) -C $(BUILD_DIR) $@
+	cd $(BUILD_DIR) && $(MAKE) $@
 
-install: | $(BUILD_DIR)/config.mak
+glib: _reqrs_
 	@$(call print_start,$@,$^)
-	$(MAKE) -C $(BUILD_DIR) DESTDIR=$(OUTPUT) $@
+	cd $(BUILD_DIR) && $(MAKE) $@
+
+install: _reqrs_
+	@$(call print_start,$@,$^)
+	cd $(BUILD_DIR) && $(MAKE) DESTDIR=$(OUTPUT) $@
 
 endif
 

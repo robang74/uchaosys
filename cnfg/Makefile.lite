@@ -88,6 +88,7 @@ MAKE +=  ac_cv_func_basename=no
 MAKE += MAKEINFO=false
 
 NINJA = ninja -j$(NCPU)
+MESON = $(OUTPUT)/bin/meson.pyz
 
 # FULL_MUSL_CONFIG = --prefix= --host=$(TARGET) --disable-fortify --disable-werror \
 # 	--with-sysroot=$(SYSROOT) --libdir=/lib --disable-multilib --disable-shared \

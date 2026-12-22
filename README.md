@@ -6,6 +6,16 @@
 
 - **`(c)`** 2026 – Roberto A. Foglietta &lt;roberto.foglietta@gmail.com&gt;, CC BY-NC-ND 4.0
 
+> [!NOTE]
+>
+> The `glib` branch should be considered broken until this notice remains**
+> 
+> About the default branch is useful to note that the kernel can be compiled with the native toolchain which is also the best choice in terms of performance as long as the kernel runs on the same hardware and in passtrough mode. For portability, it can be compiled for `-march=86-64-v3`. The same about the custom QEMU: patch & compile. In fact, this was the way in which the initial artifacts were built.
+>
+> The only component that it is useful to have compiled with the musl, is Busybox. And it can be compiled with the x86_64-linux-musl toolchain that comes with Ubuntu, like it was at the begining. For reprodicibility, the container approach shown for [umkaos32](kdev/umkaos32.md] is the fasted way to go, also for the entire porject (w/ Alpine for musl). Essentialy, the choice of musl-cross-compile is an overcomplication typical of the **old times** before containerisation.
+>
+> Currently the correct approach to compile the whole system seems to follow three stages: 1. building the `xgcc` for the host-target cross-compilation, 2. build the toolchain as musl-cross-make does. And an additional 3rd step in which `libglib.a` is built and integrated in the toolchain in a way the custom qemu can be compiled statically against it. Size and performances are almost identical, anyway.
+
 ### Index
 
 [Presentation](#%CE%BCchaos-minimal-linux-qemu-bootable-system) &middot; [Abstract](#Abstract) &middot; [Configuration](#Configuration) &middot; [Quick Start](#quick-start) &middot; [Information](Information) &middot; [Components](Components) &middot; [Micro Qemu](#hacked-%CE%BC-qemu) &middot; [Musl Build](#building-system) &middot; [License](#License)

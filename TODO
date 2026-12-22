@@ -1,4 +1,5 @@
-- musl DESTDIR messing up host with target
+- musl DESTDIR messing up host with target (almost done)
+- libslirp to install, also (done)
+- CC/LD FLAGS needs a review
 - libzstd is still missing
-- libslrp to install, also
 - rename commits

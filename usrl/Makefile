@@ -9,8 +9,8 @@ LDFLAGS  := -static -s -flto
 STRIP    := $(CCPREFIX)strip --strip-all
 
 STRIP_FLAGS += --remove-section=.comment --remove-section=.note*
-CFLAGS  += -ffunction-sections -fdata-sections
-LDFLAGS += -Wl,--gc-sections
+CFLAGS  += -ffunction-sections -fdata-sections $(EXTRA_CFLAGS)
+LDFLAGS += -Wl,--gc-sections $(EXTRA_LDFLAGS)
 
 # Extra flags per program (only if needed)
 # Example: -lpthread, -lm, -lz, --fast-math, etc.

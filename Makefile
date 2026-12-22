@@ -326,9 +326,11 @@ bbox/.conf: | bbox/.config
 	touch $@
 
 bbox/busybox.elf: | bbox/.conf
-	rm -f $@
 	@$(call print_start,"","")
-	$(MAKELNX) -C bbox busybox -j$(NCPU)
+	rm -f $@
+	$(MAKELNX) -C bbox busybox -j$(NCPU) \
+	EXTRA_LDFLAGS="--sysroot=$(CURDIR)/$(OUTPUT)" \
+	EXTRA_CFLAGS="-falign-functions=32 -isystem $(CURDIR)/$(OUTPUT)/include"
 	@$(call print_stop)
 	cp -alLf bbox/busybox $@
 	@echo
@@ -339,7 +341,7 @@ _busybox: | bbox/busybox.elf
 
 busybox:
 	@$(call print_start,"","")
-	@$(MAKELNX) _busybox
+	make _busybox
 	@$(call print_stop)
 
 # target: miniz ////////////////////////////////////////////////////////////////
@@ -364,14 +366,18 @@ $(KDIR)/System.map: $(KIMG)
 
 kdev/$(KMOD): $(KDIR)/System.map | $(LNXPATH) $(MUSLTGZ)
 	@$(call print_start,"","")
-	CC="$(CC) -static -mavx2" $(MAKELNX) -C kdev dist
+	$(MAKELNX) -C kdev dist -j$(NCPU) \
+	EXTRA_LDFLAGS="--sysroot=$(CURDIR)/$(OUTPUT)" \
+	EXTRA_CFLAGS="-falign-functions=32 -isystem $(CURDIR)/$(OUTPUT)/include -static -mavx2 -O2"
 	@$(call print_stop)
 	@echo
 	touch $@
 
 usrl/uchaosbox: | $(MUSLTGZ) minz/.done
 	@$(call print_start,"","")
-	$(MAKELNX) -C usrl uchaosbox -j$(NCPU)
+	$(MAKELNX) -C usrl uchaosbox -j$(NCPU) \
+	EXTRA_LDFLAGS="--sysroot=$(CURDIR)/$(OUTPUT)" \
+	EXTRA_CFLAGS="-falign-functions=32 -isystem $(CURDIR)/$(OUTPUT)/include -static -mavx2 -O2"
 	@$(call print_stop)
 	@echo
 
@@ -389,7 +395,9 @@ uchaos: | $(LNXPATH) kdev/$(KMOD) usrl/uchaosbox
 prnd/RNG_test: | $(MUSLTGZ)
 	@$(call print_start,"","")
 	[ ! -e $@.wasm ] || $(MAKE) -C prnd distclean
-	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test -j$(NCPU)
+	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test -j$(NCPU) \
+	EXTRA_CFLAGS="-falign-functions=32 -isystem $(CURDIR)/$(OUTPUT)/include -static -mavx2 -O2" \
+	EXTRA_LDFLAGS="--sysroot=$(CURDIR)/$(OUTPUT)"
 	@$(call print_stop)
 
 rngtest: prnd/RNG_test

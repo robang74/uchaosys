@@ -28,15 +28,15 @@ qbin="qemu-system-$ARCH"
 # ld_libz="z"                  # set ot "z" for libz, or "" to use miniz
   ld_glib="glib-2.0"           # unset to have a glib-2.0 dynamic binary (TODO)
   ncpu=$(nproc)                # number of pipelines for parallel compilation
-  xppe="-pipe"                 # usually faster in compiling  but not always
-  xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
+#  xppe="-pipe"                 # usually faster in compiling  but not always
+#  xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
   fixo="glibc-musl-fix"        # unset to not use the "frankenstein" approach
   npie="-no-pie"  # -fPIC      # non relocable (address predicatable) executable
   npie=${npie:--fPIC}          # otherwise use -fPIC for static linking .so
   ldck="ies"                   # set to "yes" for the option of check @.rbs
 # ============================================================================ #
 
-to_clean="build/ slirp/libslirp.a slirp/build minz/miniz.o cpio.tmp/"
+to_clean="build/ slirp/build minz/miniz.o cpio.tmp/"
 if [ "${1:-}" = "clean" ]; then
   rm -rf $to_clean
   test "${2:-}" = "" && exit
@@ -93,8 +93,8 @@ cp -af minikvm.mak $src_dir/configs/devices/x86_64-softmmu/ || exit 1
 
 path="$(realpath $PWD/../musl/output)"
 export PATH="$path/bin:$path/$ARCH/bin:$PATH"
-export CFLAGS="-O2 -march=x86-64-v3 -fdata-sections -ffunction-sections -fno-stack-protector -falign-functions=32 $xppe $EXTRA_CFLAGS"
-export LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries -Wl,--gc-sections  $xppe"
+export CFLAGS="-O2 -march=x86-64-v3 -fdata-sections -ffunction-sections -fno-stack-protector -falign-functions=32 $xppe -Wno-unused-parameter $EXTRA_CFLAGS"
+export LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries -Wl,--gc-sections  $xppe  -Wno-unused-parameter"
 
 export CROSS_COMPILE=$path/bin/$ARCH-linux-musl-
 export    CPP="${CROSS_COMPILE}g++"
@@ -152,11 +152,11 @@ fi
 # - kernel-level acceleration (passthrough-like via TAP)
 # both should be available because they contributes jittering in different ways
 
-list_slirp_objs() { command ls -1 --color=never \
-  slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
-
+#list_slirp_objs() { command ls -1 --color=never \
+#  slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
+#
 #if ! list_slirp_objs | grep -qe "\.o$"; then
-if true; then
+if [ ! -e $path/lib/libslirp.a ]; then
   echo "Compiling libslirp ... "
   echo
   set -e
@@ -203,7 +203,7 @@ EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
 set -x
   PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR" CXXFLAGS="$CFLAGS" \
-    meson setup --wipe $bld_dir --prefix=/ --cross-file cross.txt \
+    meson setup --wipe $bld_dir --prefix=/ --cross-file musl-cross.txt \
       --strip --buildtype=minsize
   DESTDIR="$path" ninja -j$ncpu -C $bld_dir install
 set +x
@@ -235,7 +235,7 @@ echo
 #if [ "$ld_glib" = "" ]; then
 #  LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
 #fi
-LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
+LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic $npie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
   PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR" \

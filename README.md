@@ -9,6 +9,8 @@
 > [!NOTE]
 >
 > **The `glib` branch should be considered broken until this notice remains**
+>
+> - `make [veryclean] sources toolchain glib qemu runqemu`
 > 
 > About the default branch is useful to note that the kernel can be compiled with the native toolchain which is also the best choice in terms of performance as long as the kernel runs on the same hardware and in passtrough mode. For portability, it can be compiled for `-march=x86-64-v3`. The same about the custom qemu: patch & compile. In fact, this was the way in which the initial artifacts were built.
 >

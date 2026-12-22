@@ -48,26 +48,26 @@ VIMG_RAMFS   := virt/initramfs.cpio.gz
 KDIR_FILES   := $(addprefix $(KDIR)/, vmlinux bzImage System.map)
 VIRT_FILES   := $(addprefix virt/, *.bin *.rom .done $(QBIN) initramfs.cpio.gz bzImage)
 CONF_FILES   := $(addsuffix /.conf, bbox musl $(KDIR))
+DONE_FILES   := $(addsuffix /.done, $(SDIR) $(OUTPUT) virt)
 
 ARTIFACTS    := prnd/RNG_test zcmd/uzpack $(VIRT_FILES) qemu/output/ ucfg/pkg-config
 ARTIFACTS    += $(KDIR_FILES) $(CONF_FILES) $(SDIR)/.done $(OUTPUT)/.done $(LNXPATH)
 ARTIFACTS    += minz/.done kdev/uckaos kdev/umkaos kdev/$(KMOD)* qemu/$(QARM)
 ARTIFACTS    += bbox/busybox.elf bbox/.config cpio.cpio $(CPIOTMP)/ usrl/uchaosbox
 
-MAKELNX      := $(MAKE) $(OPTS) -j1
+MAKELNX      := $(MAKE) $(OPTS)
 MAKELOG      := make.log
 
-TRGDONE      := kdev/uckaos prnd/RNG_test usrl/uchaosbox
-TRGDONE      += ucfg/pkg-config bbox/busybox.elf kdev/$(KMOD)
-TRGDONE      += $(VIMG_RAMFS) $(KIMG) qemu/output/$(QBIN)
-TRGDONE      += kdev/umkaos $(MUSLTGZ) zcmd/uzpack
+TRGDONE      := ucfg/pkg-config $(MUSLTGZ) bbox/busybox.elf
+TRGDONE      += kdev/$(KMOD) $(VIMG_RAMFS) $(KIMG) qemu/output/$(QBIN)
+TRGDONE      += usrl/uchaosbox kdev/uckaos kdev/umkaos zcmd/uzpack prnd/RNG_test
 
 define print_size
 	du -$(2)s $(1) | sed -e "s/^/size: /" -e "s/\t/ $(3) /"
 endef
 
 define print_line
-	echo "$2 $1 $(shell date +%s) $2 "$@": "$^ | tee -a $(MAKELOG)
+	echo "$2 $1 $(shell date +%s) $2 $@: $^" | tee -a $(MAKELOG)
 endef
 
 define print_start
@@ -79,7 +79,7 @@ define print_stop
 endef
 
 define print_status
-	for i in $(TRGDONE); do ok="ok"; test -e "$$i" || ok="ko"; \
+	for i in $(TRGDONE); do ok="done"; test -e "$$i" || ok="todo"; \
 		echo "  $$i: $$ok"; done | grep -e ": $1$$"  || echo "  none"
 endef
 
@@ -92,10 +92,11 @@ all:
 
 _status:
 	@echo
-	@echo "Target completed:"
-	@$(call print_status,"ok")
-	@echo "Target missing:"
-	@$(call print_status,"ko")
+	@echo "COMPLETED targets:"
+	@$(call print_status,"done")
+	@echo
+	@echo "YETUNDONE targets:"
+	@$(call print_status,"todo")
 	@echo
 
 status:
@@ -122,7 +123,7 @@ PATHC_KDIR := musl/patches/linux-$(KERNVER)
 resync:
 	@$(call print_start,"","")
 	@rm -f .sync
-	$(MAKELNX) .sync
+	make .sync
 
 musl/.conf: | .sync
 	@$(call print_start,"","")
@@ -181,7 +182,7 @@ updatemusl: | .sync
 	rm -f bbox/.config bbox/.conf
 	rm -f musl/.conf $(MAKELOG)
 	cp -f cnfg/uchaos_tbl.h kdev
-	$(MAKELNX) musl/.conf -j$(NCPU)
+	make musl/.conf
 	@touch $@
 
 defconfig:
@@ -232,7 +233,7 @@ _toolchain: musl/.conf bbox/.config $(KDIR)/.config | $(MUSLTGZ)
 
 toolchain:
 	@$(call print_start,"","")
-	@$(MAKELNX) _toolchain
+	make _$@
 	@$(call print_stop)
 
 # target: bzImage //////////////////////////////////////////////////////////////
@@ -268,7 +269,7 @@ _bzImage: $(KIMG)
 
 bzImage:
 	@$(call print_start,"","")
-	@$(MAKELNX) _bzImage
+	make _$@
 	@$(call print_stop)
 
 # target: busybox //////////////////////////////////////////////////////////////
@@ -285,8 +286,8 @@ bbox/.conf: | bbox/.config
 	touch $@
 
 bbox/busybox.elf: | bbox/.conf
-	rm -f $@
 	@$(call print_start,"","")
+	rm -f $@
 	$(MAKELNX) -C bbox busybox -j$(NCPU)
 	@$(call print_stop)
 	cp -alLf bbox/busybox $@
@@ -298,7 +299,7 @@ _busybox: | bbox/busybox.elf
 
 busybox:
 	@$(call print_start,"","")
-	@$(MAKELNX) _busybox
+	make _$@
 	@$(call print_stop)
 
 # target: miniz ////////////////////////////////////////////////////////////////
@@ -323,7 +324,7 @@ $(KDIR)/System.map: $(KIMG)
 
 kdev/$(KMOD): $(KDIR)/System.map | $(LNXPATH) $(MUSLTGZ)
 	@$(call print_start,"","")
-	CC="$(CC) -static -mavx2" $(MAKELNX) -C kdev dist
+	CC="$(CC) -static -mavx2 -O2" $(MAKELNX) -C kdev dist
 	@$(call print_stop)
 	@echo
 	touch $@
@@ -345,7 +346,7 @@ uchaos: | $(LNXPATH) kdev/$(KMOD) usrl/uchaosbox
 # target: rngtest //////////////////////////////////////////////////////////////
 .PHONY: rngtest
 
-prnd/RNG_test: | .sync $(MUSLTGZ)
+prnd/RNG_test: | $(MUSLTGZ)
 	@$(call print_start,"","")
 	[ ! -e $@.wasm ] || $(MAKE) -C prnd distclean
 	$(MAKELNX) CCSYSROOT="-static -mavx2" -C prnd RNG_test -j$(NCPU)
@@ -420,6 +421,7 @@ realclean:
 	rm -f musl/$(shell cd cnfg && command ls -1 hashes/* 2>/dev/null ||:)
 # Remove qemu binary
 	rm -f qemu/$(QBIN) qemu/output/$(QBIN)
+	@$(call print_stop)
 
 veryclean: realclean
 	@$(call print_start,"","Cleaning ...")
@@ -433,28 +435,36 @@ veryclean: realclean
 	cd qemu && sh make.sh $@
 # Call prnd/make veryclean
 	for dir in bbox qemu musl; do $(MAKELNX) -C $$dir clean ||:; done
+	@$(call print_stop)
 
 deepclean: veryclean
 	@$(call print_start,"","Removing everything apart from the updated repo")
-# Call qemu/make.sh veryclean
 	cd qemu && sh make.sh $@
 	for dir in bbox musl; do $(MAKELNX) -C $$dir $@ ||:; done
 	rm -rf $(MUSLTGZ) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
+	@$(call print_stop)
 
 distclean: deepclean
 	@$(call print_start,"","Removing everything")
 	cd qemu && sh make.sh $@
 	make -C zcmd $@
-	rm -rf $(SDIR)/
 	make -C zig $@
+	rm -rf $(SDIR)
+	@$(call print_stop)
 
 # target: build related ////////////////////////////////////////////////////////
-.PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo
-.PHONY: qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
+.PHONY: buildemu _buildemu buildsys qemu-arm64 pkg-config
+.PHONY: qemu_todo qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
 
 ucfg/pkg-config: | .sync
 	@$(call print_start,"","")
 	cd ucfg && $(HOSTCC) $(EXTRA_CFLAGS) -o pkg-config main_posix.c -s -O1
+
+$(OUTPUT)/bin/pkg-config: | ucfg/pkg-config
+	mkdir -p $(shell dirname $@)
+	cp -arlf ucfg/pkg-config $@ # RAF,TODO: using install is better
+
+pkgconfig: | $(OUTPUT)/bin/pkg-config
 
 qemu/$(QARM): | qemu/output/$(QBIN)
 	@$(call print_start,"","")
@@ -473,14 +483,29 @@ qemu_todo_1: | $(OUTPUT)/.done
 
 qemu_todo_2: | minz/.done
 
-qemu_todo_3: | ucfg/pkg-config
+qemu_todo_3: | $(OUTPUT)/bin/pkg-config
 
 qemu_todo_4: | qemu/src/.done
 
+#
+# RAF: the n.3 is skipped because adding 'pkg-config' into the 'output'
+# compiling environment creates a condition for which it search within
+# that space but glib isn't installed there, despite being present.
+# It is present but not copied or related with the host system one.
+#
+# Once installed, the pkg-config requires the correct path settings for
+# finding it. Apart from the need to build it, before being installed.
+# For this reason, the quick workaround is skipping to install pkg-config
+# and let the custom qemu 'make.sh' script pass to the linker as static.
+#
+# The correct approach isn't to have a glib-Frankenstein binary but one
+# that links dynamically against 'glib' but this would break portability
+# and in some minor extent the PractRand/NIST tests withing micro-qemu.
+#
 qemu_todo:
-	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
+	for i in 1 2 4; do $(MAKELNX) qemu_todo_$$i; done
 
-make_qemu_bin: qemu_todo | zcmd/uzpack
+qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")
 	cd qemu && rm -f output/$(QBIN) && sh make.sh
 	sh zcmd/uzpack.sh -9 qemu/output/$(QBIN) $(QBIN).uzp
@@ -488,8 +513,14 @@ make_qemu_bin: qemu_todo | zcmd/uzpack
 	touch $@
 	@$(call print_stop)
 
-qemu/output/$(QBIN):
-	@$(MAKELNX) make_qemu_bin
+_qemu: qemu/output/$(QBIN)
+
+qemu:
+	@$(call print_start,"","")
+	make _$@
+	@$(call print_stop)
+
+_toolchain: musl/.conf bbox/.config $(KDIR)/.config | $(MUSLTGZ)
 
 buildsys: _toolchain
 	@$(call print_start,"","")
@@ -502,13 +533,12 @@ _buildemu: qemu/output/$(QBIN)
 
 buildemu: buildsys
 	@$(call print_start,"","")
-	@$(MAKELNX) _buildemu
+	make _$@
 	@$(call print_stop)
 
-buildall: .sync
+buildall: buildsys
 	@$(call print_start,"","")
-	for tg in .defcfg _sources _buildemu; \
-      do $(MAKELNX) $$tg || exit 1; done; sync
+	make _buildemu
 	@$(call print_stop)
 
 # targets: qemu related ////////////////////////////////////////////////////////

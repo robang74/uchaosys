@@ -28,8 +28,8 @@ qbin="qemu-system-$ARCH"
 # ld_libz="z"                  # set ot "z" for libz, or "" to use miniz
   ld_glib="glib-2.0"           # unset to have a glib-2.0 dynamic binary (TODO)
   ncpu=$(nproc)                # number of pipelines for parallel compilation
-  xppe="-pipe"                 # usually faster in compiling  but not always
-# xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
+#  xppe="-pipe"                 # usually faster in compiling  but not always
+#  xlto="-flto=$ncpu -fno-plt"  # set for profuction, unset for faster devolpment
   fixo="glibc-musl-fix"        # unset to not use the "frankenstein" approach
   npie="-no-pie"  # -fPIC      # non relocable (address predicatable) executable
   npie=${npie:--fPIC}          # otherwise use -fPIC for static linking .so
@@ -93,7 +93,7 @@ cp -af minikvm.mak $src_dir/configs/devices/x86_64-softmmu/ || exit 1
 
 path="$(realpath $PWD/../musl/output)"
 export PATH="$path/bin:$path/$ARCH/bin:$PATH"
-CFLAGS="-O2 -march=x86-64-v3 -falign-functions=32 $xppe $EXTRA_CFLAGS"
+CFLAGS="-O2 -march=x86-64-v3 $xppe $EXTRA_CFLAGS"
 export CFLAGS="$CFLAGS -fdata-sections -ffunction-sections -fno-stack-protector"
 LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries $xppe"
 export LDFLAGS="$LDFLAGS -Wl,--gc-sections -falign-functions=32"
@@ -115,9 +115,9 @@ mkdir -p $bld_dir
 LIBA=""
 glib="/usr/lib/${ARCH}-linux-gnu"
 mlib="/usr/lib/${ARCH}-linux-musl"
-for i in $ld_libz $ld_glib; do # util pthread pcre2-8
-  LIBA="$LIBA "$(find $path/ $mlib $glib -name lib$i.a 2>&-| head -n1)
-done
+#for i in $ld_libz $ld_glib; do # util pthread pcre2-8
+#  LIBA="$LIBA "$(find $path/ $mlib $glib -name lib$i.a 2>&-| head -n1)
+#done
 
 PKG_CONFIG_LIBDIR=$path/pkgconfig
 
@@ -129,9 +129,9 @@ if [ ! -n "$ld_libz" ]; then
   if [ ! -r $luz.o ]; then
     echo
     echo "Compiling libminiz ... "
-    set -ex
+    set -e
     ${CC:-cc} $CFLAGS -c $luz.c -o $luz.o
-    set +ex
+    set +e
   fi
   OBJS="$OBJS $top_dir/$luz.o"
 else
@@ -154,11 +154,11 @@ fi
 # - kernel-level acceleration (passthrough-like via TAP)
 # both should be available because they contributes jittering in different ways
 
-if true; then # ///////////////////////////////////////////////////////////////
 list_slirp_objs() { command ls -1 --color=never \
   slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
 
-if ! list_slirp_objs | grep -qe "\.o$"; then
+#if ! list_slirp_objs | grep -qe "\.o$"; then
+if false; then
   echo "Compiling libslirp ... "
   echo
   set -e
@@ -170,24 +170,14 @@ if ! list_slirp_objs | grep -qe "\.o$"; then
   M_LDFLAGS=$(echo $LDFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   M_CFLAGS=$( echo  $CFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   M_LIBA=$(   echo    $LIBA | sed "s/ /', '/g; s/^/'/; s/$/'/")
-  cat <<EOF > musl-cross.txt
-[constants]
-output = '$path'
-target = 'x86_64-linux-musl'
-sysroot = output
-tools = output / 'bin'
-
+  cat <<EOF > cross.txt
 [binaries]
 c = 'gcc' # '$CC'
 cpp = 'g++' # '$CPP'
 ar = 'ar' # '$AR'
 nm = 'nm' # '$NM'
 strip = 'strip' # '$STRIP'
-pkg-config = tools / 'pkg-config'
-
-[properties]
-sys_root = sysroot
-pkg_config_libdir = [ sysroot / 'lib/pkgconfig' ]
+pkg-config = 'pkg-config' # '$PKGCFG'
 
 [built-in options]
 c_args = [$M_CFLAGS]
@@ -196,6 +186,7 @@ c_link_args = [$M_LDFLAGS,$M_LIBA]
 cpp_link_args = [$M_LDFLAGS,$M_LIBA]
 default_library = 'static'
 auto_features = 'disabled'
+#c_std = 'c99'
 
 [host_machine]
 system = 'linux'
@@ -204,14 +195,14 @@ cpu = '$ARCH'
 endian = '$endian'
 EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
-  PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)" meson setup $bld_dir \
-    --prefix=$path --cross-file musl-cross.txt
-  ninja -C $bld_dir -j$ncpu install
+set -x
+  PKG_CONFIG_LIBDIR=/home/roberto/robang74/uchaosys/musl/output/lib/pkgconfig CXXFLAGS="$CFLAGS" meson setup $bld_dir --prefix=/ --cross-file cross.txt --strip --buildtype=minsize
+  DESTDIR=/home/roberto/robang74/uchaosys/musl/output ninja -j$ncpu -C $bld_dir install
+set +x
   cd ..
   set +e
 fi
-OBJS="$OBJS $(list_slirp_objs)"
-fi # ///////////////////////////////////////////////////////////////////////////
+#OBJS="$OBJS $(list_slirp_objs)"
 
 luc="libucustom"
 if [ ! -r "$luc.a" ]; then
@@ -231,19 +222,14 @@ hd="/usr/include"; cp $hd/zlib.h $hd/zconf.h . || exit 1
 printf "\n>>> Static libraries found:\n"
 prnt $LIBA #read -p "param 1: $1" key
 echo
-if [ "$ld_glib" = "" ]; then
-  LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
-fi
+#if [ "$ld_glib" = "" ]; then
+#  LDFLAGS="$LDFLAGS -L$glib/libc.so.6 -Wl,-rpath,$glib -Wl,-Bdynamic -lglib-2.0"
+#fi
 LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
-  _top_dir=$(realpath $top_dir/..)
-  _src_dir=$(realpath ../$src_dir)
-  _lib_dir="$_top_dir/musl/output/lib"
-  _inc_dir="$_top_dir/musl/glib-2.88.0/glib"
-  printf ">>> PWD: $PWD\n>>> $_lib_dir\n>>> LDFLAGS: $LDFLAGS\n\n"
-  PKG_CONFIG_LIBDIR="$_lib_dir/pkgconfig" CFLAGS="-isystem $_inc_dir -isystem $_inc_dir/.." \
-    LDFLAGS="" time -p $_src_dir/configure -j$ncpu \
+  PKG_CONFIG_LIBDIR=/home/roberto/robang74/uchaosys/musl/output/lib/pkgconfig \
+  CFLAGS="" LDFLAGS="" time -p ../$src_dir/configure -j$ncpu \
     --gdb= \
     --audio-drv-list= \
     --without-default-devices \

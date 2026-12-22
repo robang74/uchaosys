@@ -507,14 +507,17 @@ distclean: deepclean
 # target: build related ////////////////////////////////////////////////////////
 .PHONY: buildemu _buildemu buildsys qemu-arm64 qemu_todo
 .PHONY: qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
+.PHONY: pkg-config
+
+ucfg/pkg-config: | .sync
+	@$(call print_start,"","")
+	cd ucfg && $(HOSTCC) $(EXTRA_CFLAGS) -o pkg-config main_posix.c -s -O1
 
 $(OUTPUT)/bin/pkg-config: | ucfg/pkg-config
 	mkdir -p $(shell dirname $@)
 	cp -arlf ucfg/pkg-config $@ # RAF,TODO: suing install is better
 
-ucfg/pkg-config: | .sync
-	@$(call print_start,"","")
-	cd ucfg && $(HOSTCC) $(EXTRA_CFLAGS) -o pkg-config main_posix.c -s -O1
+pkgconfig: | $(OUTPUT)/bin/pkg-config
 
 qemu/$(QARM): | qemu/output/$(QBIN)
 	@$(call print_start,"","")

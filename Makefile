@@ -485,10 +485,12 @@ qemu_todo_1: | $(OUTPUT)/.done
 
 qemu_todo_2: | minz/.done
 
-qemu_todo_3: | $(OUTPUT)/bin/pkg-config
+qemu_todo_3: | ucfg/pkg-config
 
 qemu_todo_4: | qemu/src/.done
 
+#
+# 3: $(OUTPUT)/bin/pkg-config
 #
 # RAF: the n.3 is skipped because adding 'pkg-config' into the 'output'
 # compiling environment creates a condition for which it search within
@@ -505,7 +507,7 @@ qemu_todo_4: | qemu/src/.done
 # and in some minor extent the PractRand/NIST tests withing micro-qemu.
 #
 qemu_todo:
-	for i in 1 2 4; do $(MAKELNX) qemu_todo_$$i; done
+	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
 
 qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")

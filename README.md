@@ -17,8 +17,8 @@
 ```sh
 # sudo apt install git build-essential make cmake \
 # gcc g++ nasm meson flex pkg-config libglib2.0-dev \
-# bison python3-venv python3-pip libelf-dev \
-# libslirp-dev zlib1g-dev
+# bison python3-venv python3-pip libelf-dev ninja-build \
+# libslirp-dev zlib1g-dev texi2html python3 wget curl
 
 git clone https://github.com/robang74/uchaosys.git
 cd uchaosys && make sources buildall runqemu

@@ -83,9 +83,9 @@ clean:
 	rm -rf build-* build/
 
 veryclean: clean
-	rm -rf gcc-* binutils-* musl-* isl-*
-	rm -rf mpfr-* mpc-* pcre2-* linux-*
-	rm -rf gmp-* zlib-* glib-* meson-*
+	rm -rf gcc-* & rm -rf binutils-* & rm -rf musl-* & rm -rf isl-* & wait
+	rm -rf mpfr-* & rm -rf mpc-* & rm -rf pcre2-* & rm -rf linux-* & wait
+	rm -rf gmp-* & rm -rf zlib-* & rm -rf glib-* & rm -rf meson-* & wait
 	rm -rf $(OUTPUT)/
 
 deepclean: veryclean

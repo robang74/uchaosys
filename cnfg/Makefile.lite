@@ -234,11 +234,8 @@ endif
 
 ifneq ($(GLIB_SRCDIR),)
 src_glib: | $(GLIB_SRCDIR)
-	mv  -f $(GLIB_SRCDIR)/.gitlab-ci . 
-	rm -rf $(GLIB_SRCDIR)/.git*
-	ln -sf $(GLIB_SRCDIR) $@
-	chmod +x .gitlab-ci/*.sh
-	mv  -f .gitlab-ci $@/
+	ln -sf $(GLIB_SRCDIR) $@ && rm -rf $@/.git*
+	cp -rf $(GLIB_SRCDIR).orig/.gitlab-ci $(GLIB_SRCDIR)
 endif
 
 ifneq ($(GMP_SRCDIR),)
@@ -343,7 +340,6 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" # DESTDIR=$(CURDIR)/obj_sysroot install
 	touch $@
 
-GLIB_VER ?= 2.88.0
 obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	touch obj_glib/cross_musl.txt
 	cd obj_glib && CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(MESON) setup --buildtype release --prefer-static --strip --optimization 1 --includedir $(OUTPUT)/include/ . ../src_glib

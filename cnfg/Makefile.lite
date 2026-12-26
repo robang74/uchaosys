@@ -155,9 +155,9 @@ FULL_GCC_CONFIG      += --build=$(BUILD) --host=$(HOST)
 MUSL_VARS =
 endif
 
-# Activate colors
-CFLAGS   += -fdiagnostics-color=always
-CXXFLAGS += -fdiagnostics-color=always
+# Activate colors and -fPIC
+CFLAGS   += -fdiagnostics-color=always -fPIC
+CXXFLAGS += -fdiagnostics-color=always -fPIC
 
 ifeq ($(TARGET),) ##############################################################
 
@@ -346,11 +346,11 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 GLIB_VER ?= 2.88.0
 obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	touch obj_glib/cross_musl.txt
-	cd obj_glib && $(MESON) setup --buildtype release --prefer-static --strip --optimization 1 --includedir $(OUTPUT)/include/ . ../src_glib
+	cd obj_glib && CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(MESON) setup --buildtype release --prefer-static --strip --optimization 1 --includedir $(OUTPUT)/include/ . ../src_glib
 	touch $@
 
 obj_glib/.lc_built: obj_glib/.lc_configured
-	cd obj_glib && $(NINJA)
+	cd obj_glib && CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(NINJA)
 	touch $@
 
 obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built

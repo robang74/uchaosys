@@ -443,8 +443,8 @@ veryclean: clean
 deepclean: veryclean
 	@$(call print_start,"","Removing everything apart from the updated repo")
 	cd qemu && sh make.sh $@
-	$(MAKELNX) -C bbox clean
-	$(MAKELNX) -C musl $@
+	make -C bbox clean
+	$(MAKELNX) -C musl $@ || make -C musl $@
 	rm -rf $(MUSLTGZ) $(LNXPATH) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
 	@$(call print_stop)
 

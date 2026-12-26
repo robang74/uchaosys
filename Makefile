@@ -178,6 +178,10 @@ updatemusl: | .sync
 	@$(call print_start,"","")
 	@$(call subrepo_update,musl,master,musl)
 
+updateucfg: | .sync
+	@$(call print_start,"","")
+	@$(call subrepo_update,ucfg,master,ucfg)
+
 .defcfg: | .sync
 	@$(call print_start,"","")
 	rm -f $(KDIR)/.hdrs $(SDIR)/.done

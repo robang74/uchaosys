@@ -198,9 +198,11 @@ src_meson/meson.pyz: src_meson
 	cd src_meson && python3 packaging/create_zipapp.py \
 	  --outfile meson.pyz --interpreter '/usr/bin/env python3' .
 
-install-meson: src_meson/meson.pyz
+$(MESON): src_meson/meson.pyz
 	mkdir -p $(dir $(MESON))
 	cp -aflL $(MESON_SRCDIR)/meson.pyz $(MESON)
+
+install-meson: $(MESON)
 
 glib: install-meson install-glib
 
@@ -232,8 +234,11 @@ endif
 
 ifneq ($(GLIB_SRCDIR),)
 src_glib: | $(GLIB_SRCDIR)
+	mv  -f $(GLIB_SRCDIR)/.gitlab-ci . 
 	rm -rf $(GLIB_SRCDIR)/.git*
 	ln -sf $(GLIB_SRCDIR) $@
+	chmod +x .gitlab-ci/*.sh
+	mv  -f .gitlab-ci $@/
 endif
 
 ifneq ($(GMP_SRCDIR),)
@@ -338,13 +343,14 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" # DESTDIR=$(CURDIR)/obj_sysroot install
 	touch $@
 
-obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers
+GLIB_VER ?= 2.88.0
+obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	touch obj_glib/cross_musl.txt
 	cd obj_glib && $(MESON) setup --buildtype release --prefer-static --strip --optimization 1 --includedir $(OUTPUT)/include/ . ../src_glib
 	touch $@
 
 obj_glib/.lc_built: obj_glib/.lc_configured
-	$(NINJIA) -C obj_glib
+	cd obj_glib && $(NINJA)
 	touch $@
 
 obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built
@@ -369,8 +375,8 @@ install-zlib: | obj_zlib/.lc_built
 install-pcre2: | obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR)$(OUTPUT)$(SYSROOT) install
 
-install-glib: install-meson | obj_glib/.lc_built
-	$(NINJIA) -C obj_glib DESTDIR=$(DESTDIR)$(OUTPUT) install
+install-glib: | obj_glib/.lc_built
+	cd obj_glib && DESTDIR=$(DESTDIR)$(OUTPUT) $(NINJA) install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

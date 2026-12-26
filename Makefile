@@ -395,9 +395,11 @@ $(VDIR)/$(QBIN): | qemu/output/$(QBIN)
 $(VDIR)/.done: $(VDIR)/$(KIMG) $(VDIR)/$(QBIN) $(VIMG_RAMFS)
 	touch $@
 
-glib: musl/build/lib/libglib-2.0.a
+$(OUTPUT)/lib/libglib-2.0.a:
 	@$(call print_start,"","")
 	$(MAKELNX) -C musl glib -j$(NCPU)
+
+glib: $(OUTPUT)/lib/libglib-2.0.a
 
 # //////////////////////////////////////////////////////////////////////////////
 .PHONY: clean realclean veryclean deepclean distclean

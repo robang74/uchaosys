@@ -86,9 +86,10 @@ veryclean: clean
 	rm -rf gcc-* & rm -rf binutils-* & rm -rf musl-* & rm -rf isl-* & wait
 	rm -rf mpfr-* & rm -rf mpc-* & rm -rf pcre2-* & rm -rf linux-* & wait
 	rm -rf gmp-* & rm -rf zlib-* & rm -rf glib-* & rm -rf meson-* & wait
-	rm -rf $(OUTPUT)/
 
 deepclean: veryclean
+	for i in $(sort $(wildcard $(OUTPUT))); do rm -rf "$$i" & done; wait
+	rm -rf $(OUTPUT)/
 
 distclean: deepclean
 	rm -rf $(SOURCES)/

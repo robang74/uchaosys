@@ -408,17 +408,12 @@ glib: $(OUTPUT)/lib/libglib-2.0.a
 # //////////////////////////////////////////////////////////////////////////////
 .PHONY: clean realclean veryclean deepclean distclean
 
-clean: realclean
-	$(MAKELNX) defconfig
-
-realclean:
+clean:
 	@$(call print_start,"","Removing artifacts and cleaning virt/ folder")
 	rm -rf $(ARTIFACTS) $(SDIR)/*.tmp minz/amalgamation
 	rm -f $(shell ls -1d virt/* 2>/dev/null | grep -v start.sh ||:)
 	@echo "Removing custom configuration files and links"
 	rm -f .defcfg
-# Protected by: test -e $lnxpath
-	rm -f $(LNXPATH)
 # Protected by: test -r musl/config.mak
 	rm -f musl/{config.mak,.conf}
 # Protected by: test -r $lnxpath/.config
@@ -431,10 +426,10 @@ realclean:
 	rm -f qemu/$(QBIN) qemu/output/$(QBIN)
 	@$(call print_stop)
 
-veryclean: realclean
+veryclean: clean
 	@$(call print_start,"","Cleaning ...")
 	rm -rf minz/_build/ qemu/src/
-	for dir in kdev usrl prnd $(LNXPATH); do $(MAKELNX) -C $$dir $@ ||:; done
+	for dir in kdev usrl prnd; do $(MAKELNX) -C $$dir $@ ||:; done
 # Call zig veryclean
 	make -C zig $@
 # Call zcmd clean
@@ -448,8 +443,9 @@ veryclean: realclean
 deepclean: veryclean
 	@$(call print_start,"","Removing everything apart from the updated repo")
 	cd qemu && sh make.sh $@
-	for dir in bbox musl; do $(MAKELNX) -C $$dir $@ ||:; done
-	rm -rf $(MUSLTGZ) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
+	$(MAKELNX) -C bbox clean
+	$(MAKELNX) -C musl $@
+	rm -rf $(MUSLTGZ) $(LNXPATH) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
 	@$(call print_stop)
 
 distclean: deepclean

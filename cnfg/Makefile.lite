@@ -85,7 +85,6 @@ FULL_BINUTILS_CONFIG = --disable-separate-code \
 	--enable-deterministic-archives
 
 FULL_GCC_CONFIG = --enable-languages=c,c++ \
-	$(GCC_CONFIG_FOR_TARGET) \
 	$(COMMON_CONFIG) $(GCC_CONFIG) $(TOOLCHAIN_CONFIG) \
 	--disable-bootstrap \
 	--disable-assembly \
@@ -98,19 +97,29 @@ FULL_GCC_CONFIG = --enable-languages=c,c++ \
 	--disable-gnu-indirect-function \
 	--disable-libmpx \
 	--enable-initfini-array \
-	--enable-libstdcxx-time=rt
+	--enable-libstdcxx-time=rt \
+	$(GCC_CONFIG_FOR_TARGET)
 
 FULL_MUSL_CONFIG  = --prefix= --host=$(TARGET) $(MUSL_CONFIG)
 FULL_ZLIB_CONFIG  = --prefix= --host=$(TARGET) --disable-crcvx
 FULL_PCRE2_CONFIG = --prefix= --host=$(TARGET)
-
-FULL_GLIB_CONFIG = --prefix= --host=$(TARGET)    \
-  --with-sysroot=$(SYSROOT) --buildtype=release   \
-  -Ddocumentation=false -Dintrospection=disabled   \
-  -Dgio=disabled -Dtests=false -Dman-pages=disabled \
-  -Dselinux=disabled -Dxattr=false -DHAVE_DECL_BASENAME=0
-
-# --cross-file=cross_musl.txt \
+FULL_GLIB_CONFIG  = --prefix= --host=$(TARGET) \
+  --prefer-static --optimization 1 -Dxattr=false \
+  ---wrap-mode=nofallback -Dselinux=disabled \
+  -Ddocumentation=false -Dintrospection=disabled \
+  -Dtests=false -Dman-pages=disabled --strip \
+  -Dlibffi:ffi-debug=false -Dlibffi:doc=false \
+  -Dlibffi:ffi-build-versioned=false -Dlibffi:tests=false \
+  -Dpcre2:grep=false -Dpcre2:jit=disabled -Dglib_debug=disabled \
+  -Dpcre2:jit_sealloc=disabled -Dpcre2:test=false \
+  -Dsysprof:gtk=false -Dsysprof:libsysprof=false \
+  -Dsysprof:sysprofd=none -Dsysprof:help=false -Dglib_checks=false \
+  -Dsysprof:libunwind=false -Dsysprof:tools=false \
+  -Dsysprof:tests=false -Dsysprof:examples=false \
+  -Ddefault_library=static -Dinstalled_tests=false \
+  -Dlibelf=disabled -Ddtrace=disabled -Dsystemtap=disabled \
+  -Dsysprof=disabled -Dnls=disabled -Dlibmount=disabled \
+ --includedir $(OUTPUT)/include/ --buildtype=release
 
 ifneq ($(NATIVE),)
 HOST := $(TARGET)
@@ -127,8 +136,8 @@ endif
 # it would be provided by the native host toolchain, initially.
 #
 ifeq ($(HOST),)
+
 SYSROOT = /$(TARGET)
-FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(BUILD)
 FULL_GCC_CONFIG += --with-build-sysroot=$(CURDIR)/obj_sysroot \
 	AR_FOR_TARGET=$(PWD)/obj_binutils/binutils/ar \
 	AS_FOR_TARGET=$(PWD)/obj_binutils/gas/as-new \
@@ -138,9 +147,7 @@ FULL_GCC_CONFIG += --with-build-sysroot=$(CURDIR)/obj_sysroot \
 	OBJDUMP_FOR_TARGET=$(PWD)/obj_binutils/binutils/objdump \
 	RANLIB_FOR_TARGET=$(PWD)/obj_binutils/binutils/ranlib \
 	READELF_FOR_TARGET=$(PWD)/obj_binutils/binutils/readelf \
-	STRIP_FOR_TARGET=$(PWD)/obj_binutils/binutils/strip-new \
-	--build=$(BUILD) --host=$(BUILD) \
-	# end
+	STRIP_FOR_TARGET=$(PWD)/obj_binutils/binutils/strip-new
 FULL_MUSL_CONFIG += CC="$(XGCC)" LIBCC="../obj_gcc/$(TARGET)/libgcc/libgcc.a"
 MUSL_VARS = AR=../obj_binutils/binutils/ar RANLIB=../obj_binutils/binutils/ranlib
 obj_musl/.lc_configured: | obj_gcc/gcc/.lc_built
@@ -148,16 +155,21 @@ obj_musl/.lc_built: | obj_gcc/$(TARGET)/libgcc/libgcc.a
 obj_gcc/gcc/.lc_built: | obj_sysroot/usr obj_sysroot/lib32 obj_sysroot/lib64 obj_sysroot/include
 obj_gcc/.lc_built: | obj_sysroot/.lc_libs obj_sysroot/.lc_headers
 obj_gcc/.lc_configured: obj_binutils/.lc_built
+
 else
+
 SYSROOT = /
-FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(HOST)
-FULL_GCC_CONFIG      += --build=$(BUILD) --host=$(HOST)
 MUSL_VARS =
+
 endif
 
+FULL_BINUTILS_CONFIG += --build=$(BUILD) --host=$(BUILD)
+FULL_GCC_CONFIG      += --build=$(BUILD) --host=$(HOST)
+
 # Activate colors and -fPIC
-CFLAGS   += -fdiagnostics-color=always -fPIC
-CXXFLAGS += -fdiagnostics-color=always -fPIC
+CFLAGS   += -fPIC -fdiagnostics-color=always
+CXXFLAGS += -fPIC -fdiagnostics-color=always
+LDFLAGS  += -fPIC
 
 ifeq ($(TARGET),) ##############################################################
 

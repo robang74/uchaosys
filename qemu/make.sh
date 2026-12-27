@@ -85,16 +85,21 @@ if [ "${1:-}" = "sources" -o ! -e src/.done ]; then
   exit 0
 fi
 #test "${1:-}" = "sources" && shift
-cp -af minikvm.mak $src_dir/configs/devices/x86_64-softmmu/ || exit 1
+cp -af minikvm.mak $src_dir/configs/devices/${ARCH}-softmmu/ || exit 1
 
 ################################################################################
 
 path="$(realpath $PWD/../musl/output)"
-export PATH="$path/bin:$path/$ARCH/bin:$PATH"
-CFLAGS="-O1 -march=x86-64-v3 -falign-functions=32 $xppe $EXTRA_CFLAGS"
-export CFLAGS="$CFLAGS -fdata-sections -ffunction-sections -fno-stack-protector"
+PATH="$path/bin:$path/$ARCH/bin:$PATH"
+
+CFLAGS="-O1 -g0 -march=x86-64-v3 -falign-functions=32 $xppe $EXTRA_CFLAGS"
+CFLAGS="$CFLAGS -fdata-sections -ffunction-sections -fno-stack-protector"
+CFLAGS="$CFLAGS -I$path/include -I$path/include/glib-2.0"
+
 LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries $xppe"
-export LDFLAGS="$LDFLAGS -Wl,--gc-sections -falign-functions=32"
+LDFLAGS="$LDFLAGS -Wl,--gc-sections -falign-functions=32"
+
+export PATH CFLAGS LDFLAGS
 
 export CROSS_COMPILE=$path/bin/$ARCH-linux-musl-
 export    CPP="${CROSS_COMPILE}g++"
@@ -106,6 +111,9 @@ export  STRIP="${CROSS_COMPILE}strip"
 export  MESON="$path/bin/meson.pyz"
 export PKGCFG="$(realpath $PWD/../ucfg/pkg-config)"
 
+export PKG_CONFIG_LIBDIR="$path/lib/pkgconfig"
+#export PKG_CONFIG_PATH="$path/bin/pkg-config"
+
 mkdir -p $bld_dir
 
 ################################################################################
@@ -113,8 +121,8 @@ mkdir -p $bld_dir
 LIBA=""
 glib="/usr/lib/${ARCH}-linux-gnu"
 mlib="/usr/lib/${ARCH}-linux-musl"
-for i in $ld_libz $ld_glib; do # util pthread pcre2-8
-  LIBA="$LIBA "$(find $out_dir $mlib $glib -name lib$i.a 2>&-| head -n1)
+for i in $ld_libz $ld_glib atomic ; do # util pthread pcre2-8
+  LIBA="$LIBA "$(find $path $mlib $glib -name lib$i.a 2>&-| head -n1)
 done
 
 if [ ! -n "$ld_libz" ]; then
@@ -176,7 +184,6 @@ c_link_args = [$M_LDFLAGS,$M_LIBA]
 cpp_link_args = [$M_LDFLAGS,$M_LIBA]
 default_library = 'static'
 auto_features = 'disabled'
-#c_std = 'c99'
 
 [host_machine]
 system = 'linux'
@@ -185,8 +192,8 @@ cpu = '$ARCH'
 endian = '$endian'
 EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
-  meson setup $bld_dir --prefix=$PWD/$bld_dir --cross-file cross.txt
-  ninja -j$ncpu -C $bld_dir
+  meson setup $bld_dir --prefix=$path --cross-file cross.txt
+  ninja -j$ncpu -C $bld_dir install
   cd ..
   set +e
 fi

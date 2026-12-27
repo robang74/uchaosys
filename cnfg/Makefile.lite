@@ -110,8 +110,8 @@ PRJDIR  := $(shell realpath "$(CURDIR)/../../../..")
 BUILD_FLAGS := CFLAGS="$(CFLAGS) $(EXTRA_CFLAGS) -pipe -Wno-missing-include-dirs"
 BUILD_FLAGS += CXXFLAGS="$(CFLAGS) $(EXTRA_CFLAGS) -pipe -Wno-missing-include-dirs"
 BUILD_FLAGS += LDFLAGS="$(LDFLAGS) $(EXTRA_LDFLAGS) -pipe -Wno-missing-include-dirs"
-BUILD_FLAGS += PKG_CONFIG_LIBDIR="$(PRJDIR)/musl/output/lib"
-BUILD_FLAGS += PKG_CONFIG_PATH="$(PRJDIR)/musl/output/lib/pkgconfig"
+BUILD_FLAGS += PKG_CONFIG_LIBDIR="$(PRJDIR)/musl/output/lib/pkgconfig"
+BUILD_FLAGS += PKG_CONFIG_PATH="$(PRJDIR)/musl/output/bin/pkg-config"
 BUILD_FLAGS += DESTDIR="$(DESTDIR)"
 
 # --prefix=/
@@ -216,7 +216,7 @@ else ###########################################################################
 .PHONY: all musl toolchain extra-libs glib install-glib clean
 .PHONY: install-musl install-toolchain install-meson install-libs
 
-all: toolchain install
+all: toolchain install-toolchain install-kernel-headers
 
 install: install-toolchain
 
@@ -389,8 +389,8 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 # RAF, TODO
 # --includedir="$(PRJDIR)/musl/output/include"
 obj_glib/.lc_configured: | src_glib obj_glib obj_sysroot/.lc_headers $(MESON)
-	ln -sf /usr/lib/x86_64-linux-gnu/libzstd.so* $(PRJDIR)/musl/output/lib
-	sed -e 's,__OUTPUT__,$(PRJDIR)/musl/output,' \
+	ln -sf /usr/lib/$(ARCH)-linux-gnu/libzstd.so* $(PRJDIR)/musl/output/lib
+	sed -e 's,__OUTPUT__,$(PRJDIR)/musl/output,' -e 's,__ARCH__,$(ARCH),' \
 	    $(PRJDIR)/cnfg/glib-musl-cross.ini > musl-cross.ini
 	cd obj_glib && $(BUILD_FLAGS) $(MESON) setup $(FULL_GLIB_CONFIG) --wipe ./ ../src_glib
 	touch $@

@@ -232,17 +232,17 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=$(ODIR) -j$(NCPU)
 	make $(OUTPUT)/bin/pkg-config
-	test -L   $(OUTPUT)/x86_64-linux-musl || \
-	cp -arf   $(OUTPUT)/x86_64-linux-musl/* $(OUTPUT) ||:
-	rm  -rf   $(OUTPUT)/x86_64-linux-musl
-	ln -sf ./ $(OUTPUT)/x86_64-linux-musl
+	test -L   $(OUTPUT)/$(ARCH)-linux-musl || \
+	  cp -arf $(OUTPUT)/$(ARCH)-linux-musl/* $(OUTPUT) ||:
+	rm  -rf   $(OUTPUT)/$(ARCH)-linux-musl
+	ln -sf ./ $(OUTPUT)/$(ARCH)-linux-musl
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extra-libs EXTRALIBS=1 -j$(NCPU) \
 	  EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-libs DESTDIR=$(ODIR) -j$(NCPU)
-	test -L   $(OUTPUT)/lib/x86_64-linux-musl || \
-	cp -arf   $(OUTPUT)/lib/x86_64-linux-musl/* $(OUTPUT)/lib  ||:
-	rm  -rf   $(OUTPUT)/lib/x86_64-linux-musl
-	ln -sf ./ $(OUTPUT)/lib/x86_64-linux-musl
+	test -L   $(OUTPUT)/$(ARCH)-linux-musl || \
+	  cp -arf $(OUTPUT)/$(ARCH)-linux-musl/* $(OUTPUT) ||:
+	rm  -rf   $(OUTPUT)/$(ARCH)-linux-musl
+	ln -sf ./ $(OUTPUT)/$(ARCH)-linux-musl
 	@$(call print_stop)
 	touch $@
 
@@ -422,10 +422,10 @@ $(OUTPUT)/lib/libglib-2.0.a:
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl glib DESTDIR=$(ODIR) -j$(NCPU)
 	# EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
-	test -L   $(OUTPUT)/lib/x86_64-linux-musl || \
-	cp -arf   $(OUTPUT)/lib/x86_64-linux-musl/* $(OUTPUT)/lib  ||:
-	rm  -rf   $(OUTPUT)/lib/x86_64-linux-musl
-	ln -sf ./ $(OUTPUT)/lib/x86_64-linux-musl
+	test -L   $(OUTPUT)/lib/$(ARCH)-linux-gnu || \
+	  cp -arf $(OUTPUT)/lib/$(ARCH)-linux-gnu/* $(OUTPUT) ||:
+	rm  -rf   $(OUTPUT)/lib/$(ARCH)-linux-gnu
+	ln -sf ./ $(OUTPUT)/lib/$(ARCH)-linux-gnu
 
 glib: $(OUTPUT)/lib/libglib-2.0.a
 
@@ -535,7 +535,7 @@ qemu_todo_5: | $(OUTPUT)/lib/libglib-2.0.a
 # and in some minor extent the PractRand/NIST tests withing micro-qemu.
 #
 qemu_todo:
-	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
+	for i in 1 2 3 4; do make qemu_todo_$$i; done
 
 _qemu: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")

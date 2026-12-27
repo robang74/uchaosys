@@ -199,8 +199,6 @@ all:
 
 else
 
-.PHONY: all glib install _reqrs_
-
 $(BUILD_DIR):
 	@$(call print_start,$@,$^)
 	mkdir -p $@
@@ -228,7 +226,11 @@ $(BUILD_DIR)/config.mak: | $(BUILD_DIR)
 	$(if $(LINUX_VER),"LINUX_SRCDIR = $(REL_TOP)/linux-$(LINUX_VER)") \
 	"-include $(REL_TOP)/config.mak"
 
+.PHONY: all glib install install-toolchain install-libs _reqrs_
+
 _reqrs_: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
+
+export HOSTCC MSLDIR DESTDIR EXTRALIBS
 
 all: _reqrs_
 	@$(call print_start,$@,$^)
@@ -240,7 +242,15 @@ glib: _reqrs_
 
 install: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) $@
+	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) EXTRALIBS=1 $@
+
+install-libs: _reqrs_
+	@$(call print_start,$@,$^)
+	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) EXTRALIBS=1 $@
+
+install-toolchain: _reqrs_
+	@$(call print_start,$@,$^)
+	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) EXTRALIBS=1 $@
 
 endif
 

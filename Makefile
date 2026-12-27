@@ -223,6 +223,9 @@ copysrc:
 
 ODIR := $(shell realpath $(OUTPUT))
 
+install-libs:
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-libs DESTDIR=$(ODIR) -j$(NCPU)
+
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)

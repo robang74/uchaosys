@@ -114,7 +114,7 @@ LIBA=""
 glib="/usr/lib/${ARCH}-linux-gnu"
 mlib="/usr/lib/${ARCH}-linux-musl"
 for i in $ld_libz $ld_glib; do # util pthread pcre2-8
-  LIBA="$LIBA "$(find $path/ $mlib $glib -name lib$i.a 2>&-| head -n1)
+  LIBA="$LIBA "$(find $out_dir $mlib $glib -name lib$i.a 2>&-| head -n1)
 done
 
 if [ ! -n "$ld_libz" ]; then

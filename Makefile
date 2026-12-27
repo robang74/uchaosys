@@ -221,9 +221,15 @@ copysrc:
 # target: toolchain ////////////////////////////////////////////////////////////
 .PHONY: toolchain _toolchain
 
+ODIR := $(shell realpath $(OUTPUT))
+
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=output -j$(NCPU)
+	make $(OUTPUT)/bin/pkg-config
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extra-libs EXTRALIBS=1 -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-libs DESTDIR=output -j$(NCPU)
 	@$(call print_stop)
 	touch $@
 

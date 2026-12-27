@@ -216,7 +216,7 @@ $(MESON): src_meson/meson.pyz
 
 install-meson: $(MESON)
 
-glib: install-meson install-glib
+glib: install-meson obj_glib/.lc_configured obj_glib/.lc_built install-glib
 
 # source targets ///////////////////////////////////////////////////////////////
 
@@ -352,8 +352,7 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" # DESTDIR=$(CURDIR)/obj_sysroot install
 	touch $@
 
-obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
-	touch obj_glib/cross_musl.txt
+obj_glib/.lc_configured: | src_glib obj_glib obj_sysroot/.lc_headers $(MESON)
 	cd obj_glib && CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(MESON) setup \
 	  --buildtype release --prefer-static --strip --optimization 1 \
 	  --includedir $(OUTPUT)/include/ --wipe . ../src_glib

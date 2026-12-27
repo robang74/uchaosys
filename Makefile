@@ -38,10 +38,11 @@ export PATH  := $(CURDIR)/$(OUTPUT)/bin:$(CURDIR)/$(OUTPUT)/$(ARCH)/bin:$(PATH)
 HOSTCC       := gcc
 CC           := $(CCPREFIX)gcc
 EXTRA_CFLAGS += -falign-functions=32
-export EXTRA_CFLAGS := $(EXTRA_CFLAGS)
 OPTS         := ARCH=$(ARCH) CROSS_COMPILE=$(CCPREFIX)
 OPTS         += CCPREFIX=$(CCPREFIX) KERNVER=$(KERNVER)
 OPTS         += EXTRA_CFLAGS="$(EXTRA_CFLAGS)" PATH=$(PATH)
+
+export EXTRA_CFLAGS := $(EXTRA_CFLAGS)
 
 VIMG_RAMFS   := virt/initramfs.cpio.gz
 
@@ -420,7 +421,7 @@ $(VDIR)/.done: | $(VDIR)/$(KIMG) $(VDIR)/$(QBIN) $(VIMG_RAMFS)
 $(OUTPUT)/lib/libglib-2.0.a:
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl glib DESTDIR=$(ODIR) -j$(NCPU)
-	  EXTRA_CFLAGS=-isystem $(ODIR)/include EXTRA_LDFLAGS=--sysroot=$(ODIR)
+	# EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
 
 glib: $(OUTPUT)/lib/libglib-2.0.a
 

@@ -254,12 +254,12 @@ musl: _reqrs_
 extra-libs: _reqrs_
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@ \
-	  EXTRA_CFLAGS=$(EXTRA_CFLAGS) EXTRA_LDFLAGS=$(EXTRA_LDFLAGS)
+	  EXTRA_CFLAGS="$(EXTRA_CFLAGS)" EXTRA_LDFLAGS="$(EXTRA_LDFLAGS)"
 
 glib: _reqrs_
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@ \
-	  EXTRA_CFLAGS=$(EXTRA_CFLAGS) EXTRA_LDFLAGS=$(EXTRA_LDFLAGS)
+	  EXTRA_CFLAGS="$(EXTRA_CFLAGS)" EXTRA_LDFLAGS="$(EXTRA_LDFLAGS)"
 
 install: _reqrs_
 	@$(call print_start,$@,$^)

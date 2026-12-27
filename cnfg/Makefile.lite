@@ -354,11 +354,14 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 
 obj_glib/.lc_configured: | obj_glib src_glib obj_sysroot/.lc_headers $(MESON)
 	touch obj_glib/cross_musl.txt
-	cd obj_glib && CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(MESON) setup --buildtype release --prefer-static --strip --optimization 1 --includedir $(OUTPUT)/include/ . ../src_glib
+	cd obj_glib && CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(MESON) setup \
+	  --buildtype release --prefer-static --strip --optimization 1 \
+	  --includedir $(OUTPUT)/include/ --wipe . ../src_glib
 	touch $@
 
-obj_glib/.lc_built: obj_glib/.lc_configured
-	cd obj_glib && CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(NINJA)
+obj_glib/.lc_built: | obj_glib/.lc_configured
+	CFLAGS="$(CFLAGS)" CXXFLAGS="$(CFLAGS)" $(NINJA) -C obj_glib ||\
+	  { rm -f obj_glib/.lc_configured; false;  }
 	touch $@
 
 obj_gcc/.lc_built: | obj_gcc/.lc_configured obj_gcc/gcc/.lc_built

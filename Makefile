@@ -461,7 +461,8 @@ deepclean: veryclean
 	cd qemu && sh make.sh $@
 	make -C bbox clean
 	$(MAKELNX) -C musl $@ || make -C musl $@
-	rm -rf $(MUSLTGZ) $(LNXPATH) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
+	# rm -rf $(MUSLTGZ) $(LNXPATH) $(sort $(wildcard $(OUTPUT))) $(MAKELOG) .sync
+	for i in $(sort $(wildcard $(OUTPUT))); do rm -rf "$$i" & done; wait
 	@$(call print_stop)
 
 distclean: deepclean

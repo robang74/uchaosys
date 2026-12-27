@@ -226,10 +226,19 @@ ODIR := $(shell realpath $(OUTPUT))
 $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=output -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=$(ODIR) -j$(NCPU)
 	make $(OUTPUT)/bin/pkg-config
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extra-libs EXTRALIBS=1 -j$(NCPU)
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-libs DESTDIR=output -j$(NCPU)
+	test -L  $(OUTPUT)/x86_64-linux-musl || \
+	cp -arf  $(OUTPUT)/x86_64-linux-musl/* $(OUTPUT)
+	rm  -rf  $(OUTPUT)/x86_64-linux-musl
+	ln -sf . $(OUTPUT)/x86_64-linux-musl
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extra-libs EXTRALIBS=1 -j$(NCPU) \
+	  EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-libs DESTDIR=$(ODIR) -j$(NCPU)
+	test -L  $(OUTPUT)/x86_64-linux-musl || \
+	cp -arf  $(OUTPUT)/x86_64-linux-musl/* $(OUTPUT)
+	rm  -rf  $(OUTPUT)/x86_64-linux-musl
+	ln -sf . $(OUTPUT)/x86_64-linux-musl
 	@$(call print_stop)
 	touch $@
 
@@ -407,7 +416,8 @@ $(VDIR)/.done: | $(VDIR)/$(KIMG) $(VDIR)/$(QBIN) $(VIMG_RAMFS)
 
 $(OUTPUT)/lib/libglib-2.0.a:
 	@$(call print_start,"","")
-	$(MAKELNX) -C musl glib -j$(NCPU)
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl glib DESTDIR=$(ODIR) -j$(NCPU)
+	  EXTRA_CFLAGS=-isystem $(ODIR)/include EXTRA_LDFLAGS=--sysroot=$(ODIR)
 
 glib: $(OUTPUT)/lib/libglib-2.0.a
 

@@ -230,7 +230,7 @@ $(BUILD_DIR)/config.mak: | $(BUILD_DIR)
 
 _reqrs_: | $(SRC_DIRS) $(BUILD_DIR) $(BUILD_DIR)/Makefile $(BUILD_DIR)/config.mak
 
-export HOSTCC MSLDIR DESTDIR EXTRALIBS
+export HOSTCC MSLDIR DESTDIR EXTRALIBS EXTRA_CFLAGS EXTRA_LDFLAGS
 
 all: _reqrs_
 	@$(call print_start,$@,$^)
@@ -246,11 +246,13 @@ musl: _reqrs_
 
 extra-libs: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@ \
+	  EXTRA_CFLAGS=$(EXTRA_CFLAGS) EXTRA_LDFLAGS=$(EXTRA_LDFLAGS)
 
 glib: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@ \
+	  EXTRA_CFLAGS=$(EXTRA_CFLAGS) EXTRA_LDFLAGS=$(EXTRA_LDFLAGS)
 
 install: _reqrs_
 	@$(call print_start,$@,$^)

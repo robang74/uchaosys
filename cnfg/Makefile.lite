@@ -115,7 +115,7 @@ BUILD_FLAGS += PKG_CONFIG_PATH="$(PRJDIR)/musl/output/lib/pkgconfig"
 BUILD_FLAGS += DESTDIR="$(DESTDIR)"
 
 # --prefix=/
-FULL_GLIB_CONFIG = --buildtype=release --strip --prefer-static \
+FULL_GLIB_CONFIG = --prefix=/ --buildtype=release --strip --prefer-static \
   -Doptimization=1 \
   -Dxattr=false \
   -Dselinux=disabled \
@@ -424,7 +424,7 @@ install-pcre2: | obj_zlib/.lc_built obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR) install
 
 install-glib: | obj_glib/.lc_built
-	cd obj_glib && DESTDIR=$(DESTDIR) $(NINJA) install
+	DESTDIR=$(DESTDIR) ninja -C obj_glib install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

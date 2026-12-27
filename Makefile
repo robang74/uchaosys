@@ -232,17 +232,17 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=$(ODIR) -j$(NCPU)
 	make $(OUTPUT)/bin/pkg-config
-	test -L  $(OUTPUT)/x86_64-linux-musl || \
-	cp -arf  $(OUTPUT)/x86_64-linux-musl/* $(OUTPUT)
-	rm  -rf  $(OUTPUT)/x86_64-linux-musl
-	ln -sf . $(OUTPUT)/x86_64-linux-musl
+	test -L   $(OUTPUT)/x86_64-linux-musl || \
+	cp -arf   $(OUTPUT)/x86_64-linux-musl/* $(OUTPUT) ||:
+	rm  -rf   $(OUTPUT)/x86_64-linux-musl
+	ln -sf ./ $(OUTPUT)/x86_64-linux-musl
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extra-libs EXTRALIBS=1 -j$(NCPU) \
 	  EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-libs DESTDIR=$(ODIR) -j$(NCPU)
-	test -L  $(OUTPUT)/x86_64-linux-musl || \
-	cp -arf  $(OUTPUT)/x86_64-linux-musl/* $(OUTPUT)
-	rm  -rf  $(OUTPUT)/x86_64-linux-musl
-	ln -sf . $(OUTPUT)/x86_64-linux-musl
+	test -L   $(OUTPUT)/lib/x86_64-linux-musl || \
+	cp -arf   $(OUTPUT)/lib/x86_64-linux-musl/* $(OUTPUT)/lib  ||:
+	rm  -rf   $(OUTPUT)/lib/x86_64-linux-musl
+	ln -sf ./ $(OUTPUT)/lib/x86_64-linux-musl
 	@$(call print_stop)
 	touch $@
 
@@ -422,6 +422,10 @@ $(OUTPUT)/lib/libglib-2.0.a:
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl glib DESTDIR=$(ODIR) -j$(NCPU)
 	# EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
+	test -L   $(OUTPUT)/lib/x86_64-linux-musl || \
+	cp -arf   $(OUTPUT)/lib/x86_64-linux-musl/* $(OUTPUT)/lib  ||:
+	rm  -rf   $(OUTPUT)/lib/x86_64-linux-musl
+	ln -sf ./ $(OUTPUT)/lib/x86_64-linux-musl
 
 glib: $(OUTPUT)/lib/libglib-2.0.a
 
@@ -477,7 +481,7 @@ distclean: deepclean
 	@$(call print_stop)
 
 # target: build related ////////////////////////////////////////////////////////
-.PHONY: buildemu _buildemu buildsys qemu-arm64 pkg-config
+.PHONY: buildemu _buildemu buildsys qemu-arm64 pkg-config qemu
 .PHONY: qemu_todo qemu_todo_1 qemu_todo_2 qemu_todo_3 qemu_todo_4
 
 ucfg/pkg-config: | .sync

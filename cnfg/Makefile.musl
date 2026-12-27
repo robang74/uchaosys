@@ -236,21 +236,25 @@ all: _reqrs_
 	@$(call print_start,$@,$^)
 	cd $(BUILD_DIR) && $(MAKE) $@
 
+musl: _reqrs_
+	@$(call print_start,$@,$^)
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@
+
 glib: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) $@
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@
 
 install: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) EXTRALIBS=1 $@
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@
 
 install-libs: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) EXTRALIBS=1 $@
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@
 
 install-toolchain: _reqrs_
 	@$(call print_start,$@,$^)
-	cd $(BUILD_DIR) && $(MAKE) OUTPUT=$(OUTPUT) EXTRALIBS=1 $@
+	cd $(BUILD_DIR) && $(MAKE) EXTRALIBS=1 $@
 
 endif
 

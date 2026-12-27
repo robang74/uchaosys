@@ -184,17 +184,17 @@ else ###########################################################################
 .PHONY: all musl toolchain extra-libs glib install-glib clean
 .PHONY: install-musl install-toolchain install-meson install-libs
 
-all: musl toolchain extra-libs
+all: toolchain install
 
-install: install-musl install-toolchain install-libs
+install: install-toolchain
 
 musl: obj_musl/.lc_built
 
-toolchain: gcc binutils
+toolchain: gcc binutils musl
 
 extra-libs: zlib pcre2
 
-install-toolchain: install-gcc install-binutils
+install-toolchain: install-gcc install-binutils install-musl
 
 install-libs: install-pcre2 install-zlib
 

@@ -18,6 +18,7 @@ fallocate64 = fallocate;
 setrlimit64 = setrlimit;
 freopen64 = freopen;
 mkostemp64 = mkostemp;
+nftw64 = nftw;
 
 /* miniz / zlib aliases */
 deflate = mz_deflate;
@@ -34,4 +35,3 @@ deflateInit_ = mz_deflateInit;
 deflateInit2_ = mz_deflateInit2;
 inflateInit_ = mz_inflateInit;
 inflateInit2_ = mz_inflateInit2;
-

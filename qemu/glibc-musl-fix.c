@@ -208,3 +208,14 @@ int __isoc23_fscanf(FILE *stream, const char *format, ...) {
     return ret;
 }
 
+#define _XOPEN_SOURCE 500
+#include <ftw.h>
+
+#ifndef __nftw_func_t
+typedef int (*__nftw_func_t)(const char *, const struct stat *, int, struct FTW *);
+#endif
+
+int nftw64(const char *dirpath, __nftw_func_t fn, int nopenfd, int flags) {
+    return nftw(dirpath, fn, nopenfd, flags);
+}
+

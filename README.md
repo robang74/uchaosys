@@ -8,13 +8,11 @@
 
 > [!NOTE]
 >
-> **The `glib` branch should be considered broken until this notice remains**
->
-> - `make [deepclean] sources toolchain glib qemu runqemu`
+> **The `v076` version include `glib` musl-compiled from sources**
 > 
 > About the default branch is useful to note that the kernel can be compiled with the native toolchain which is also the best choice in terms of performance as long as the kernel runs on the same hardware and in passtrough mode. For portability, it can be compiled for `-march=x86-64-v3`. The same about the custom qemu: patch & compile. In fact, this was the way in which the initial artifacts were built.
 >
-> The only component that it is useful to have compiled with the musl, is Busybox. And it can be compiled with the x86_64-linux-musl toolchain that comes with Ubuntu, like it was at the beginning. For reprehensibility, the container approach shown for [umkaos32](kdev/umkaos32.md] is the fasted way to go, also for the entire project (w/ Alpine for musl). Essentially, the choice of `musl-cross-make` is an over-complication typical of the **old times** before containerization.
+> The only component that it is useful to have compiled with the musl, is Busybox. And it can be compiled with the x86_64-linux-musl toolchain that comes with Ubuntu, like it was at the beginning. For reprehensibility, the container approach shown for `umkaos32` is the fasted way to go, also for the entire project (w/ Alpine for musl). Essentially, the choice of `musl-cross-make` is an over-complication typical of the **old times** before containerization.
 >
 > Currently the correct approach to compile the whole system seems to follow three stages: 1. building the `xgcc` for the host-target cross-compilation, 2. build the toolchain as `musl-cross-make`does. And an additional 3rd step in which `libglib.a` is built and integrated in the toolchain in a way the custom qemu can be compiled statically against it. Size and performances are almost identical, anyway.
 
@@ -29,31 +27,15 @@
 ```sh
 # sudo apt install git build-essential make cmake \
 # gcc g++ nasm meson flex pkg-config libglib2.0-dev \
-# bison python3-venv python3-pip libelf-dev \
-# libslirp-dev zlib1g-dev texi2html python3
+# bison python3-venv python3-pip python3 libelf-dev \
+# libslirp-dev zlib1g-dev ninja-build texi2html wget curl
 
 git clone https://github.com/robang74/uchaosys.git
 cd uchaosys && make sources buildall runqemu
 # To exit from inside the VM: qq + enter
-```
 
-### Index
-
-[Presentation](#%CE%BCchaos-minimal-linux-qemu-bootable-system) &middot; [Abstract](#Abstract) &middot; [Configuration](#Configuration) &middot; [Quick Start](#quick-start) &middot; [Information](Information) &middot; [Components](Components) &middot; [Micro Qemu](#hacked-%CE%BC-qemu) &middot; [Musl Build](#building-system) &middot; [License](#License)
-
----
-
-### First start
-
-```sh
-# sudo apt install git build-essential make cmake \
-# gcc g++ nasm meson flex pkg-config libglib2.0-dev \
-# bison python3-venv python3-pip libelf-dev ninja-build \
-# libslirp-dev zlib1g-dev texi2html python3 wget curl
-
-git clone https://github.com/robang74/uchaosys.git
-cd uchaosys && make sources buildall runqemu
-# To exit from inside the VM: qq + enter
+# Alternative build path for developing customization:
+make [deepclean defconfig] sources toolchain runqemu
 ```
 
 ### Tests passed

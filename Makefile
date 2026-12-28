@@ -396,7 +396,7 @@ $(VDIR)/$(KIMG): | $(KIMG)
 $(VDIR)/$(QBIN): | qemu/output/$(QBIN)
 	cp -alf qemu/output/* $(VDIR)/
 
-$(VDIR)/.done: $(VDIR)/$(KIMG) $(VDIR)/$(QBIN) $(VIMG_RAMFS)
+$(VDIR)/.done: | $(VDIR)/$(KIMG) $(VDIR)/$(QBIN) $(VIMG_RAMFS)
 	touch $@
 
 $(OUTPUT)/lib/libglib-2.0.a:
@@ -491,6 +491,8 @@ qemu_todo_3: | ucfg/pkg-config
 
 qemu_todo_4: | qemu/src/.done
 
+qemu_todo_5: | $(OUTPUT)/lib/libglib-2.0.a
+
 #
 # 3: $(OUTPUT)/bin/pkg-config
 #
@@ -511,7 +513,7 @@ qemu_todo_4: | qemu/src/.done
 qemu_todo:
 	for i in 1 2 3 4; do $(MAKELNX) qemu_todo_$$i; done
 
-qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
+_qemu: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")
 	cd qemu && rm -f output/$(QBIN) && sh make.sh
 	sh zcmd/uzpack.sh -9 qemu/output/$(QBIN) $(QBIN).uzp
@@ -519,7 +521,8 @@ qemu/output/$(QBIN): qemu_todo | zcmd/uzpack
 	touch $@
 	@$(call print_stop)
 
-_qemu: qemu/output/$(QBIN)
+qemu/output/$(QBIN):
+	make _qemu
 
 qemu:
 	@$(call print_start,"","")

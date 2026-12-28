@@ -112,7 +112,8 @@ export  MESON="$path/bin/meson.pyz"
 export PKGCFG="$(realpath $PWD/../ucfg/pkg-config)"
 
 export PKG_CONFIG_LIBDIR="$path/lib/pkgconfig"
-#export PKG_CONFIG_PATH="$path/bin/pkg-config"
+export PKG_CONFIG_PATH="$path/bin/pkg-config"
+export PKG_CONFIG_SYSROOT_DIR="$path"
 
 mkdir -p $bld_dir
 

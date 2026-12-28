@@ -216,7 +216,7 @@ else ###########################################################################
 .PHONY: all musl toolchain extra-libs glib install-glib clean
 .PHONY: install-musl install-toolchain install-meson install-libs
 
-all: toolchain install-toolchain install-kernel-headers
+all: toolchain install-toolchain
 
 install: install-toolchain
 
@@ -226,7 +226,7 @@ toolchain: gcc binutils musl
 
 extra-libs: pcre2
 
-install-toolchain: install-gcc install-binutils install-musl
+install-toolchain: install-gcc install-binutils install-musl install-kernel-headers
 
 install-libs: install-zlib install-pcre2
 
@@ -424,7 +424,7 @@ install-pcre2: | obj_zlib/.lc_built obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR) install
 
 install-glib: | obj_glib/.lc_built
-	DESTDIR=$(DESTDIR) ninja -C obj_glib install
+	DESTDIR="$(DESTDIR)/lib" ninja -C obj_glib install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

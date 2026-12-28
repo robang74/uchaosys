@@ -285,6 +285,7 @@ KOBJDIR := $(KDIR)/tools/objtool/
 $(KIMG): | $(KDIR)/.hdrs
 	@$(call print_start,"","")
 	gcc -c cnfg/zstd_stub.c -o $(KOBJDIR)/zstd_stub.o
+	grep -q "zstd_stub.o" $(KOBJDIR)/Makefile ||\
 	sed -e "s,\(LDFLAGS.*LIBELF_LIBS.\),\\1 zstd_stub.o," -i $(KOBJDIR)/Makefile
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C $(KDIR) all EXTRALIBS=1 -j$(NCPU) \
 	  EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"

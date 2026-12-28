@@ -8,7 +8,8 @@ cpiofl=${2:-initramfs.cpio.gz}
 tmpdir=${3:-cpio.tmp}
 vrtdir=${4:-virt/}
 
-zcmd=$(command -v zstd pigz gzip | head -n1)
+# zstd
+zcmd=$(command -v pigz gzip | head -n1)
 
 while true; do
   if [ "x$action" = "x-e" ]; then

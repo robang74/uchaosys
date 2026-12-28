@@ -146,7 +146,7 @@ uzpack: | zcmd/uzpack
 
 $(SDIR)/.done: cnfg/musl-gcc-cp-make-lang-in.patch | musl/.conf
 	@$(call print_start,"","Wait downloading sources ...")
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl extract_all -j$(NCPU)
+	make -C musl extract_all -j$(NCPU)
 	patch -Rfp1 --dry-run < $^ >&- || patch -p1 < $^
 	@$(call print_stop)
 	@echo "Sources download completed successfully"
@@ -202,7 +202,7 @@ _sources: | $(SDIR)/.done qemu/src/.done
 
 sources: .defcfg
 	@$(call print_start,"","")
-	@$(MAKELNX) _$@
+	@make _$@
 	@$(call print_stop)
 
 copysrc:

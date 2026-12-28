@@ -48,7 +48,7 @@ LINUX_HEADERS_SITE = https://ftp.barfooze.de/pub/sabotage/tarballs
 GLIB_VTAG = $(shell echo $(GLIB_VER) | cut -d. -f1,2)
 GLIB_SITE = https://download.gnome.org/sources/glib/$(GLIB_VTAG)
 
-DL_CMD = wget -c -O
+DL_CMD = wget -c --tries=4 -O
 SHA1_CMD = sha1sum -c
 
 HOST = $(if $(NATIVE),$(TARGET))
@@ -121,35 +121,30 @@ $(SOURCES):
 
 CONFIG_URL := https://git.savannah.gnu.org/gitweb/?p=config.git;a=blob_plain;f=config.sub;hb=$(CONFIG_SUB_REV)
 
-define shacheck
-	{ cd sources/$1 && $(SHA1_CMD) $(CURDIR)/hashes/$(notdir $2).sha1; }
-endef
-
-define download
-	$(call shacheck,.,$1) || { \
-	    @echo "download: $2"; \
-	    mkdir -p $1.tmp; \
-	    cd $1.tmp && $(DL_CMD) $(notdir $1) $2; \
-	    cd $1.tmp && touch $(notdir $1); \
-	    $(call shacheck,$1.tmp,$1); \
-	    mv $1.tmp/$(notdir $1) $1; \
-	    rm -rf $1.tmp; \
-    }
-endef
+$(SOURCES)/%.ok:
+	echo "download: $(STE)"
+	mkdir -p $(FLE).tmp
+	cd $(FLE).tmp && $(DL_CMD) $(notdir $(FLE)) $(STE)
+	cd $(FLE).tmp && touch $(notdir $(FLE))
+	cd $(FLE).tmp && $(SHA1_CMD) $(CURDIR)/hashes/$(notdir $(FLE)).sha1
+	mv $(FLE).tmp/$(notdir $(FLE)) $(FLE)
+	rm -rf $(FLE).tmp
 
 define print_start
-	echo ">>> MUSL  >>> $1: $2"
+	@echo ">>> MUSL  >>> $1: $2"
 endef
 
 $(SOURCES)/config.sub: | $(SOURCES)
 	@$(call print_start,$@,$^)
-	test -r $@ || $(call download,$@,"$(CONFIG_URL)")
-	touch   $@.ok
+	@test -r $@ || rm -f $@.ok
+	@make    $@.ok FLE=$@ STE=$(CONFIG_URL)
+	@touch   $@.ok
 
 $(SOURCES)/%: hashes/%.sha1 | $(SOURCES)
 	@$(call print_start,$@,$^)
-	test -r $@ || $(call download,$@,$(SITE)/$(notdir $@))
-	touch   $@.ok
+	@test -r $@ || rm -f $@.ok
+	@make    $@.ok FLE=$@ STE=$(SITE)/$(notdir $@)
+	@touch   $@.ok
 
 endif ##########################################################################
 # Rules for extracting and patching sources, or checking them out from git.
@@ -188,7 +183,9 @@ musl-git-%:
 # Add deps for all patched source dirs on their patchsets
 $(foreach dir,$(notdir $(basename $(basename $(basename $(wildcard hashes/*))))),$(eval $(dir): $$(wildcard patches/$(dir) patches/$(dir)/*)))
 
-extract_all: | $(SRC_DIRS)
+.PHONY: all extract_all
+
+extract_all: $(SRC_DIRS)
 
 # Rules for building.
 

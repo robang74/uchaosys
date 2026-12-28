@@ -20,8 +20,6 @@ freopen64 = freopen;
 mkostemp64 = mkostemp;
 nftw64 = nftw;
 
-PROVIDE(posix_spawn_file_actions_addclosefrom_np)
-
 /* miniz / zlib aliases */
 deflate = mz_deflate;
 inflate = mz_inflate;

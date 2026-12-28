@@ -228,3 +228,51 @@ int posix_spawn_file_actions_addclosefrom_np(posix_spawn_file_actions_t *actions
     return syscall(SYS_close_range, lowfd, ~0U, 0);
 }
 
+#if 0
+
+#include <unistd.h>
+#include <sys/syscall.h>
+#include <errno.h>
+
+/* Define flag if missing from older headers */
+#ifndef CLOSE_RANGE_CLOEXEC
+#define CLOSE_RANGE_CLOEXEC (1U << 0)
+#endif
+
+/* close_range wrapper */
+#ifdef SYS_close_range
+static inline int close_range(unsigned int first, unsigned int last, unsigned int flags) {
+    return (int)syscall(SYS_close_range, first, last, flags);
+}
+//#define close_range(first, last, flags) safe_close_range(first, last, flags)
+#else
+static inline int close_range(unsigned int first, unsigned int last, unsigned int flags) {
+    (void)first; (void)last; (void)flags;
+    errno = ENOSYS;
+    return -1;
+}
+//#define close_range(first, last, flags) safe_close_range(first, last, flags)
+#endif
+
+/* closefrom wrapper */
+#ifdef SYS_close_range
+static inline int closefrom(unsigned int fd) {
+    return (int)syscall(SYS_close_range, fd, ~0U, 0);
+}
+//#define closefrom(fd) safe_close_from(fd)
+#else
+#include <limits.h>
+static inline int closefrom(int fd) {
+    /* Basic fallback looping through open file descriptors if syscall is unavailable */
+    int max_fd = (int)sysconf(_SC_OPEN_MAX);
+    if (max_fd < 0) max_fd = 1024;
+    for (int i = fd; i < max_fd; i++) {
+        close(i);
+    }
+    return 0;
+}
+//#define closefrom(fd) safe_close_from(fd)
+#endif
+
+#endif /* COMPAT_CLOSE_RANGE_H */
+

@@ -145,7 +145,6 @@ if [ -r "$fixo.c" ]; then
   set -e
   ${CC:-cc} $CFLAGS -c $fixo.c -o $bld_dir/$fixo.o || exit $?
   CFLAGS="$CFLAGS -Dclose_range(a,b,c)=syscall(SYS_close_range,a,b,c)"
-  CFLAGS="$CFLAGS -Dposix_spawn_file_actions_addclosefrom_np(fd)=syscall(SYS_close_range,fd,~0U,0)"
   OBJS="$OBJS $top_dir/$bld_dir/$fixo.o"
   set +e
 fi
@@ -262,8 +261,8 @@ if [ ! -x $qbin ] ; then
   echo
   echo "Fix the linking stage and repeat ..."
   echo
-  CFLAGS="-s -Dposix_spawn_file_actions_addclosefrom_np(fd)=syscall(SYS_close_range,fd,~0U,0)"
-  LDFLAGS="-no-pie -falign-functions=32 -Dclosefrom(fd)=syscall(SYS_close_range,fd,~0U,0)"
+  CFLAGS="-s -no-pie"
+  LDFLAGS="-fno-pie -falign-functions=32"
 # w/ lto 7272 KB in 31s, w/o 7272 in 26s,
 if false; then
   for i in open stat; do

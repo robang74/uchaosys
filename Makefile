@@ -286,7 +286,7 @@ $(KIMG): | $(KDIR)/.hdrs
 	@$(call print_start,"","")
 	gcc -c cnfg/zstd_stub.c -o $(KOBJDIR)/zstd_stub.o
 	sed -e "s,\(LDFLAGS.*LIBELF_LIBS.\),\\1 zstd_stub.o," -i $(KOBJDIR)/Makefile
-	$(MAKELNX) HOSTCC=$(HOSTCC) -C $(KDIR) bzImage EXTRALIBS=1 -j$(NCPU) \
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C $(KDIR) all EXTRALIBS=1 -j$(NCPU) \
 	  EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
 	@$(call print_stop)
 	cp -alLf $(KDIR)/arch/$(ARCH)/boot/bzImage $@
@@ -429,7 +429,7 @@ $(OUTPUT)/lib/libglib-2.0.a:
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl glib DESTDIR=$(ODIR) -j$(NCPU)
 	# EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
 	test -L   $(OUTPUT)/lib/$(ARCH)-linux-gnu || \
-	  cp -arf $(OUTPUT)/lib/$(ARCH)-linux-gnu/* $(OUTPUT) ||:
+	  cp -arf $(OUTPUT)/lib/$(ARCH)-linux-gnu/* $(OUTPUT)/lib ||:
 	rm  -rf   $(OUTPUT)/lib/$(ARCH)-linux-gnu
 	ln -sf ./ $(OUTPUT)/lib/$(ARCH)-linux-gnu
 

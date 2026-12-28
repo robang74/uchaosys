@@ -389,7 +389,7 @@ obj_pcre2/.lc_built: | obj_pcre2/.lc_configured
 # RAF, TODO
 # --includedir="$(PRJDIR)/musl/output/include"
 obj_glib/.lc_configured: | src_glib obj_glib obj_sysroot/.lc_headers $(MESON)
-	ln -sf /usr/lib/$(ARCH)-linux-gnu/libzstd.so* $(PRJDIR)/musl/output/lib
+	# ln -sf /usr/lib/$(ARCH)-linux-gnu/libzstd.so* $(PRJDIR)/musl/output/lib
 	sed -e 's,__OUTPUT__,$(PRJDIR)/musl/output,' -e 's,__ARCH__,$(ARCH),' \
 	    $(PRJDIR)/cnfg/glib-musl-cross.ini > musl-cross.ini
 	cd obj_glib && $(BUILD_FLAGS) $(MESON) setup $(FULL_GLIB_CONFIG) --wipe ./ ../src_glib
@@ -424,7 +424,7 @@ install-pcre2: | obj_zlib/.lc_built obj_pcre2/.lc_built
 	cd obj_pcre2 && $(MAKE) MAKE="$(MAKE)" DESTDIR=$(DESTDIR) install
 
 install-glib: | obj_glib/.lc_built
-	DESTDIR="$(DESTDIR)/lib" ninja -C obj_glib install
+	DESTDIR="$(DESTDIR)" ninja -C obj_glib install
 
 ifneq ($(LINUX_SRCDIR),)
 TARGET_ARCH = $(firstword $(subst -, ,$(TARGET)))

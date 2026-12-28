@@ -219,3 +219,12 @@ int nftw64(const char *dirpath, __nftw_func_t fn, int nopenfd, int flags) {
     return nftw(dirpath, fn, nopenfd, flags);
 }
 
+#define _GNU_SOURCE
+#include <unistd.h>
+#include <sys/syscall.h>
+#include <spawn.h>
+
+int posix_spawn_file_actions_addclosefrom_np(posix_spawn_file_actions_t *actions, int lowfd) {
+    return syscall(SYS_close_range, lowfd, ~0U, 0);
+}
+

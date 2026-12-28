@@ -136,6 +136,7 @@ musl/.conf: | .sync
 	  cp -alLf cnfg/$$fp.patch $(PATHC_KDIR)/0001-$$fp.diff; done
 	cp -alLf $(MUSLCFGMAK) musl/config.mak
 	echo '/pcre2-*/' >> musl/.gitignore
+	echo '/glib-*/' >> musl/.gitignore
 	echo '/zlib-*/' >> musl/.gitignore
 	touch $@
 
@@ -279,9 +280,14 @@ $(KDIR)/.hdrs: | $(KDIR)/.conf
 	$(MAKELNX) -C $(KDIR) INSTALL_HDR_PATH=$(IPATH) headers_install -j$(NCPU)
 	touch $@
 
+KOBJDIR := $(KDIR)/tools/objtool/
+
 $(KIMG): | $(KDIR)/.hdrs
 	@$(call print_start,"","")
-	$(MAKELNX) -C $(KDIR) all -j$(NCPU)
+	gcc -c cnfg/zstd_stub.c -o $(KOBJDIR)/zstd_stub.o
+	sed -e "s,\(LDFLAGS.*LIBELF_LIBS.\),\\1 zstd_stub.o," -i $(KOBJDIR)/Makefile
+	$(MAKELNX) HOSTCC=$(HOSTCC) -C $(KDIR) bzImage EXTRALIBS=1 -j$(NCPU) \
+	  EXTRA_CFLAGS="-isystem $(ODIR)/include" EXTRA_LDFLAGS="--sysroot=$(ODIR)"
 	@$(call print_stop)
 	cp -alLf $(KDIR)/arch/$(ARCH)/boot/bzImage $@
 	@echo

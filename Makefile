@@ -541,7 +541,7 @@ qemu_todo_5: | $(OUTPUT)/lib/libglib-2.0.a
 # and in some minor extent the PractRand/NIST tests withing micro-qemu.
 #
 qemu_todo:
-	for i in 1 2 3 4; do make qemu_todo_$$i; done
+	for i in 1 2 3 4 5; do $(MAKELNX) qemu_todo_$$i; done
 
 _qemu: qemu_todo | zcmd/uzpack
 	@$(call print_start,"","")

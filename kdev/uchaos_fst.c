@@ -2,7 +2,7 @@
  * uchaos_seq.c - Character sequencer for uchaos-based jitter hashing
  * (c) 2026, Roberto A. Foglietta <roberto.foglietta@gmail.com>, GPLv2
  *
- # define VERSION "v0.4.4" // version definition moved in uchaos_seq.h
+ # define VERSION "v0.4.4" // version definition moved in uchaos_fst.h
  *
  * Compile with:
  *   CFLAGS="-s -g0 -O1 -Wno-format-extra-args -I../usrl"
@@ -117,10 +117,10 @@
 #include "uchaos_seq.h"
 
 /* RAF: a fence here, before delivery the hashed word, coupled with the
- * barrier at the end of the time counter (coarse reading) allows some
+ * barrier at the end of the time counter (raw reading) allows some
  * degree of instructions reordering but prevents arbitrary reordering
- * across these two boundaries. Hence, also the coarse read can jitter. 
- */ 
+ * across these two boundaries. Hence, also the raw read can jitter.
+ */
 
 #if defined (_USE_MM4W) || defined (_USE_MM3W)
 # undef  VERSION
@@ -213,7 +213,7 @@ uint64_t   getns2(void)    {
   static __thread
            uint32_t  t = 0 ;
   register uint32_t ct, dt ;
-  // RAF: systems with coarser timers than nS but same API
+  // RAF: systems with clock counters than nS but same API
   // will make this code fail. However, it is better than
   // it fails rather than trying to address unknown cases.
   // Especially because nS or uS or mS do not matter apart
@@ -244,7 +244,7 @@ uint64_t   getns2(void)    {
   // b) LSB from clock_gettime(): easy to tamper!
   // both leave unchanged the two MSB at 2^30 31.
   // c) same concept but it avoids MSB poisoning.
-  // 1: a feature than a bug; 2: jitter needs dt.
+  // 1: a feature than a bug; 2: jitters need dt.
   return ct;
 }
 # undef ts
@@ -302,24 +302,24 @@ uint64_t   getns2(void)    {
 
 // RAF: since the CPU jittering already shown its validity
 // and its performance, keeping it out the generation makes
-// sense in the quest of challenging the RAM access jitter.
+// sense in the quest of challenging the RAM access jitters.
 #define tns2 raw_rdtsc   // redefinition can include vvv
 #define sched_yield_ns() M_({ register uint32_t _t = getns2(); \
         sched_yield();  asm volatile("" : "+g"(_t)); getns2(); })
 
 // RAF: each time sched_yield() returns a high-resolution
-// timestap (nS, potentially when HW support it) is taken
+// timestamp (nS, potentially when HW support it) is taken
 // and the difference is made from the previous one, but
-// the best choise is after the introduction of TSC read,
+// the best choice is after the introduction of TSC read,
 // which removed previous HT readings, is to evaluate the
 // delay introduced by the scheduler and make a difference
-// among delay in such a way we can have the jitter again. 
+// among delay in such a way we can have the jitters again.
 
 static ALWAYS_INLINE
 uint64_t nano0rnd(
 register uint64_t e,
 register uint64_t t)  {
-  e = (e&2) ? e : ~e  ; // >1 w/ endogenous bi-forcation
+  e = (e&2) ? e : ~e  ; // >1 w/ endogenous bi-furcation
   return t ^ (e * ~t) ; // et robustness by t-complement
 }
 
@@ -331,16 +331,29 @@ register uint64_t e)  { // used during "e" warming phase
   return nano0rnd(e,t);
 }
 
+/*
+ * RAF, 2026-12-29 about using registry access instead of nanoseconds
+ *
+ * Currently it does 128 __rdtsc(), 1 clock_gettime() and 1 sched_yield()
+ * for each 512 bytes output cycle, with a throughput of 160 MB/s (circa):
+ * (2^27 + 2^25) / 2^9 = 2^18 + 2^16 @1GHz --> 2^(30-18) = 2^12 (3K circa).
+ * Each 512B cycle counts for an average of 3K clock beats, which are about
+ * 24 beats for each __rdtsc() cycle. Only the least significant 5 bits are
+ * changing between two __rdtsc() calls and 12 bits in the whole 512B cycle.
+ * Under this assumption, in t = (m<<N) ^ tns2() the N >= 4 and N <= 12, for
+ * which N=8 seems a good choice and, considering XOR, N=4 the conservative.
+ *
+ */
 // RAF: here m is a "comb" 32bit multiplier constant made
 // of bytes with 3 to 5 bits of the same kind and a good
-// bit alternance, in which "111" or "000" are forbidden.
+// bit alternation, in which "111" or "000" are forbidden.
 static ALWAYS_INLINE
 uint64_t nano2rnd(
 register uint64_t e,
          uint64_t m)  { // used during gen/consume cycle
   register uint64_t t ;
-  t = (m<<32) ^ tns2(); // mt (coarse timestamp reading)
-  return nano0rnd(e,t); // RAF, TODO: tns2() out check
+  t = (m << 4) ^tns2(); // mt (raw timestamp reading)
+  return nano0rnd(e,t);
 }
 
 static ALWAYS_INLINE
@@ -381,7 +394,7 @@ uint64_t urnd_emix(void) {
   _mr_e = nano4rnd(_mr_e);
      // RAF: single 64 bit var design is for x86_64
     // and it should be challenged on big-endian or
-   // 32bit archictures against be right and faster
+   // 32bit architectures against be right and faster
   return white_hash(_mr_e);
 }
 

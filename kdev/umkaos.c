@@ -91,6 +91,39 @@
   #define _avalen (BUF_SIZE - _buflen)
   #define _fprintf(f,...) MM_( _ptr += snprintf(_ptr, _avalen, __VA_ARGS__) )
   #define _buf_write() _write(1, _buf, _buflen)
+  //#define _buf_write() buf_write(_buf, _buflen, mc)
+  static inline void vote(void *buf, register uint64_t cm)
+  {
+     uint64_t *p = buf;
+  /* https://github.com/davepl/pdpsrc/blob/403fa682/bsd/mnist/mnist.c#L23
+   * A gradient votes for the four surrounding cells. Centers are four
+   * pixels apart. The integer interpolation weights sum to 16.
+   */
+  #if 0
+      register uint64_t u = p[0], v = p[1];
+
+      p[0] += cm * (4-u) * (4-v);
+      p[1] += cm * u * (4-v);
+      p[2] += cm * (4-u) * v;
+      p[3] += cm * u * v;
+  #else
+  /* Three products do for four cells; the rest are differences.
+   * https://github.com/davepl/pdpsrc/issues/37  
+   */
+     register uint64_t lt, rt;
+
+     rt    =  cm * p[0];
+     lt    = (cm << 2) - rt;
+
+     cm    = lt * p[1];
+     p[0] += (lt << 2) - cm;
+     p[1] += cm;
+
+     cm    = rt * p[1];
+     p[2] += (rt << 2) - cm;
+     p[3] += cm;
+  #endif
+  }
 #endif
 
 #define MTBL_STRN "MTBL"
@@ -674,7 +707,7 @@ try_gain:
           (float)t, (double)t/1E6, TRIES-try);
       outnln();
 
-      _buf_write()
+      _buf_write();
 
 #endif // ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
     }

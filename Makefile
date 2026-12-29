@@ -244,7 +244,7 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=$(ODIR) -j$(NCPU)
-	make $(OUTPUT)/bin/pkg-config
+	make pkgconfig
 	test -L   $(OUTPUT)/$(ARCH)-linux-musl || \
 	  cp -arf $(OUTPUT)/$(ARCH)-linux-musl/* $(OUTPUT) ||:
 	rm  -rf   $(OUTPUT)/$(ARCH)-linux-musl
@@ -531,11 +531,11 @@ qemu_todo_1: | $(OUTPUT)/.done
 
 qemu_todo_2: | minz/.done
 
-qemu_todo_3: | ucfg/pkg-config
+qemu_todo_3: | pkgconfig
 
 qemu_todo_4: | qemu/src/.done
 
-qemu_todo_5: | $(OUTPUT)/lib/libglib-2.0.a
+qemu_todo_5: | glib
 
 #
 # 3: $(OUTPUT)/bin/pkg-config

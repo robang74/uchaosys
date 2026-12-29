@@ -244,7 +244,8 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	@$(call print_start,"","")
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=$(ODIR) -j$(NCPU)
-	make $(OUTPUT)/bin/pkg-config
+	ln -sf ./ $(OUTPUT)/usr
+	make      $(OUTPUT)/bin/pkg-config
 	test -L   $(OUTPUT)/$(ARCH)-linux-musl || \
 	  cp -arf $(OUTPUT)/$(ARCH)-linux-musl/* $(OUTPUT) ||:
 	rm  -rf   $(OUTPUT)/$(ARCH)-linux-musl

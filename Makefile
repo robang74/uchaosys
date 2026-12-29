@@ -464,7 +464,7 @@ clean:
 veryclean: clean
 	@$(call print_start,"","Cleaning ...")
 	rm -rf minz/_build/ qemu/src/
-	for dir in kdev usrl prnd; do $(MAKELNX) -C $$dir $@ ||:; done
+	for dir in kdev usrl prnd; do make -C $$dir $@ ||:; done
 # Call zig veryclean
 	make -C zig $@
 # Call zcmd clean
@@ -472,7 +472,8 @@ veryclean: clean
 # Call qemu/make.sh clean
 	cd qemu && sh make.sh $@
 # Call prnd/make veryclean
-	for dir in bbox qemu musl; do $(MAKELNX) -C $$dir clean ||:; done
+	for dir in bbox qemu; do make -C $$dir clean ||:; done
+	$(MAKELNX) -C musl clean || make -C musl clean
 	@$(call print_stop)
 
 deepclean: veryclean

@@ -184,6 +184,10 @@ updateucfg: | .sync
 	@$(call print_start,"","")
 	@$(call subrepo_update,ucfg,master,ucfg)
 
+updateprnd: | .sync
+	@$(call print_start,"","")
+	@$(call subrepo_update,pracrand,devel,prnd)
+
 .defcfg: | .sync
 	@$(call print_start,"","")
 	rm -f $(KDIR)/.hdrs $(SDIR)/.done

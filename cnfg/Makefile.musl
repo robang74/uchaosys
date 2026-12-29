@@ -125,7 +125,7 @@ CONFIG_URL := https://git.savannah.gnu.org/gitweb/?p=config.git;a=blob_plain;f=c
 $(SOURCES)/%.ok:
 	echo "download: $(STE)"
 	mkdir -p $(FLE).tmp
-	cd $(FLE).tmp && $(DL_CMD) $(notdir $(FLE)) $(STE)
+	cd $(FLE).tmp && $(DL_CMD) $(notdir $(FLE)) $(STE) ||:
 	cd $(FLE).tmp && touch $(notdir $(FLE))
 	cd $(FLE).tmp && $(SHA1_CMD) $(CURDIR)/hashes/$(notdir $(FLE)).sha1
 	mv $(FLE).tmp/$(notdir $(FLE)) $(FLE)

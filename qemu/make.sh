@@ -153,6 +153,7 @@ fi
 # - user-mode networking (stack TCP/IP emulated by QEMU)
 # - kernel-level acceleration (passthrough-like via TAP)
 # both should be available because they contributes jittering in different ways
+if false; then # RAF, TODO #####################################################
 
 list_slirp_objs() { command ls -1 --color=never \
   slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
@@ -199,6 +200,8 @@ EOF
   set +e
 fi
 OBJS="$OBJS $(list_slirp_objs)"
+
+fi #############################################################################
 
 luc="libucustom"
 if [ ! -r "$luc.a" ]; then

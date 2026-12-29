@@ -220,6 +220,16 @@ int nftw64(const char *dirpath, __nftw_func_t fn, int nopenfd, int flags) {
 }
 
 #define _GNU_SOURCE
+#include <poll.h>
+#include <signal.h>
+#include <time.h>
+
+weakinline
+int __ppoll_chk(struct pollfd *fds, nfds_t nfds, const struct timespec *tmo_p, const sigset_t *sigmask, size_t fdslen) {
+    return ppoll(fds, nfds, tmo_p, sigmask);
+}
+
+#define _GNU_SOURCE
 #include <unistd.h>
 #include <sys/syscall.h>
 #include <spawn.h>

@@ -37,6 +37,11 @@ export PATH  := $(CURDIR)/$(OUTPUT)/bin:$(CURDIR)/$(OUTPUT)/$(ARCH)/bin:$(PATH)
 # Tools and Options
 HOSTCC       := gcc
 CC           := $(CCPREFIX)gcc
+CPP          := ${CCPREFIX}g++
+LD           := ${CCPREFIX}ld
+AR           := ${CCPREFIX}ar
+NM           := ${CCPREFIX}nm
+export  STRIP="${CROSS_COMPILE}strip"
 EXTRA_CFLAGS += -falign-functions=32
 OPTS         := ARCH=$(ARCH) CROSS_COMPILE=$(CCPREFIX)
 OPTS         += CCPREFIX=$(CCPREFIX) KERNVER=$(KERNVER)
@@ -200,7 +205,7 @@ updateprnd: | .sync
 defconfig:
 	rm -f .defcfg
 	@$(call print_start,"","")
-	@$(MAKELNX) .defcfg
+	make .defcfg
 	@$(call print_stop)
 
 _sources: | $(SDIR)/.done qemu/src/.done
@@ -214,11 +219,11 @@ sources: .defcfg
 copysrc:
 	@$(call print_start,"","")
 	@test -d  $(FROM)/
-	$(MAKELNX) update
+	make update
 	cp -arlLf $(FROM)/$(SDIR) musl/
 	cp -arlLf $(FROM)/qemu/v*.tar.* qemu/
 	rm -f $(SDIR)/.done
-	$(MAKELNX) .defcfg
+	make .defcfg
 	@echo
 	@$(call print_stop)
 	du -ks qemu/v*.tar.* $(SDIR)
@@ -569,7 +574,7 @@ _toolchain: musl/.conf bbox/.config $(KDIR)/.config | $(MUSLTGZ)
 
 buildsys: _toolchain
 	@$(call print_start,"","")
-	for tg in _bzImage _busybox minz/.done kdev/$(KMOD) rngtest; do \
+	for tg in _bzImage _busybox minz/.done kdev/$(KMOD) rngtest uchaos; do \
 	  $(MAKELNX) $$tg || exit 1; done
 	@$(call print_stop)
 

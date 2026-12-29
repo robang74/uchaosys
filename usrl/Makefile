@@ -48,7 +48,7 @@ uchaosbox: uchaosbox.c $(OBJS)
 # The magic: it redefines 'main' for each module to be 'target_main'
 # This avoids "multiple definition of 'main'" errors during linking.
 $(OBJS): %.o: %.c
-	$(CC) $(CFLAGS) $(EXTRA_FLAGS_$*) $(LDFLAGS) -Dmain=$*_main $< -c
+	$(CC) $(CFLAGS) $(EXTRA_FLAGS_$*) $(LDFLAGS) -Dmain=$*_main -c $<
 
 # Pattern: target depends on corresponding .c file
 $(TARGETS): % : %.c

@@ -47,7 +47,7 @@ const char USAGE_STRING[] =
 #include <sys/ioctl.h>
 #include <string.h>
 #include <errno.h>
-
+#include <stdbool.h>
 
 #define DEFAULT_INTERVAL  10
 #define ENTROPY_BYTES     16
@@ -66,8 +66,6 @@ static int wdfd = -1;
 #define WDIOC_KEEPALIVE  0x8001 //     _IO('w', 1)           in linux/watchdog.h
 typedef uint32_t __u32;
 #endif
-
-typedef uint8_t bool;
 
 typedef struct {
     int entropy_count;

@@ -140,9 +140,8 @@ musl/.conf: | .sync
 	for fp in $(PATCH_NAME); do \
 	  cp -alLf cnfg/$$fp.patch $(PATHC_KDIR)/0001-$$fp.diff; done
 	cp -alLf $(MUSLCFGMAK) musl/config.mak
-	echo '/pcre2-*/' >> musl/.gitignore
-	echo '/glib-*/' >> musl/.gitignore
-	echo '/zlib-*/' >> musl/.gitignore
+	for i in pcre2 glib zlib; do grep -q "/$$i-" musl/.gitignore ||\
+	  echo "/$$i-*/" >> musl/.gitignore; done
 	touch $@
 
 zcmd/uzpack: | .sync

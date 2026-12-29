@@ -1,0 +1,5 @@
+cfr. code in 'glib' branch:
+- complete the update of libslirp
+- compile libslirp with musl gcc
+cfr. also branch v076
+- libslirp make is bronken in 22.04

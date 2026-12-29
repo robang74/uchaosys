@@ -95,6 +95,8 @@ PATH="$path/bin:$path/$ARCH/bin:$PATH"
 CFLAGS="-O1 -g0 -march=x86-64-v3 -falign-functions=32 $xppe $EXTRA_CFLAGS"
 CFLAGS="$CFLAGS -fdata-sections -ffunction-sections -fno-stack-protector"
 CFLAGS="$CFLAGS -I$path/include -I$path/include/glib-2.0"
+CFLAGS="$CFLAGS -I$path/usr/include -I$path/usr/include/glib-2.0"
+CFLAGS="$CFLAGS -I$path/usr/lib/x86_64-linux-gnu/glib-2.0/include"
 
 LDFLAGS="-Wl,--allow-shlib-undefined -Wl,--copy-dt-needed-entries $xppe"
 LDFLAGS="$LDFLAGS -Wl,--gc-sections -falign-functions=32"
@@ -109,11 +111,11 @@ export     AR="${CROSS_COMPILE}ar"
 export     NM="${CROSS_COMPILE}nm"
 export  STRIP="${CROSS_COMPILE}strip"
 export  MESON="$path/bin/meson.pyz"
-export PKGCFG="$(realpath $PWD/../ucfg/pkg-config)"
 
 export PKG_CONFIG_LIBDIR="$path/lib/pkgconfig"
 export PKG_CONFIG_PATH="$path/bin/pkg-config"
 export PKG_CONFIG_SYSROOT_DIR="$path"
+export PKGCFG="$PKG_CONFIG_PATH"
 
 mkdir -p $bld_dir
 
@@ -153,7 +155,7 @@ fi
 # - user-mode networking (stack TCP/IP emulated by QEMU)
 # - kernel-level acceleration (passthrough-like via TAP)
 # both should be available because they contributes jittering in different ways
-if false; then # RAF, TODO #####################################################
+if true; then # RAF, TODO #####################################################
 
 list_slirp_objs() { command ls -1 --color=never \
   slirp/$bld_dir/libslirp.a.p/*.o 2>/dev/null | tr '\n' ' '; }
@@ -172,12 +174,12 @@ if ! list_slirp_objs | grep -qe "\.o$"; then
   M_LIBA=$(   echo    $LIBA | sed "s/ /', '/g; s/^/'/; s/$/'/")
   cat <<EOF > musl-cross.txt
 [binaries]
-c = '${CC:-cc}' # '$CC'
-cpp = '${CPP:-g++}' # '$CPP'
-ar = '${AR:-ar}' # '$AR'
-nm = 'n${NM:-nm}' # '$NM'
-strip = 'strip' # '$STRIP'
-pkg-config = 'pkg-config' # '$PKGCFG'
+c = '${CC:-cc}'
+cpp = '${CPP:-g++}'
+ar = '${AR:-ar}'
+nm = '${NM:-nm}'
+strip = '${STRIP:-strip}'
+pkg-config = '$PKGCFG:-pkg-config}'
 
 [built-in options]
 c_args = [$M_CFLAGS]
@@ -227,7 +229,10 @@ fi
 LDFLAGS="$LDFLAGS $xlto -Wl,-Bstatic -no-pie -Wl,$PWD/../glibc-musl-fix.lds $LIBA"
 
 if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
-  CFLAGS="" LDFLAGS="" time -p ../$src_dir/configure -j$ncpu \
+  CFLAGS="" LDFLAGS="" time -p ../$src_dir/configure -j$ncpu --enable-rng-none \
+    --disable-vnc --disable-vmnet --disable-vmdk --disable-vhdx --disable-vdi \
+    --disable-whpx --disable-xen --disable-vte --disable-vvfat --disable-vpc \
+    --disable-vde --disable-virglrenderer \
     --gdb= \
     --audio-drv-list= \
     --without-default-devices \
@@ -246,7 +251,7 @@ if [ "${1:-}" != "noconfig" -a ! -e config.status ]; then
     --disable-zstd --disable-lzo --disable-bzip2 \
     --disable-docs --disable-tools --disable-guest-agent \
     --extra-cflags="$CFLAGS -D_DISABLE_CXL -D_DISABLE_RUNAS" \
-    --extra-ldflags="$LDFLAGS -static" || exit $?
+    --extra-ldflags="$LDFLAGS" || exit $?
 fi
 
 ################################################################################

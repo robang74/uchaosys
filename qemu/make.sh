@@ -34,7 +34,7 @@ qbin="qemu-system-$ARCH"
   ldck="ies"                   # set to "yes" for the option of check @.rbs
 # ============================================================================ #
 
-to_clean="build/ slirp/libslirp.a slirp/build minz/miniz.o cpio.tmp/"
+to_clean="build/ slirp/libslirp.a slirp/build slirp/musl-cross.txt minz/miniz.o cpio.tmp/"
 if [ "${1:-}" = "clean" ]; then
   rm -rf $to_clean
   test "${2:-}" = "" && exit
@@ -169,12 +169,12 @@ if ! list_slirp_objs | grep -qe "\.o$"; then
   M_LDFLAGS=$(echo $LDFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   M_CFLAGS=$( echo  $CFLAGS | sed "s/ /', '/g; s/^/'/; s/$/'/")
   M_LIBA=$(   echo    $LIBA | sed "s/ /', '/g; s/^/'/; s/$/'/")
-  cat <<EOF > cross.txt
+  cat <<EOF > musl-cross.txt
 [binaries]
-c = 'gcc' # '$CC'
-cpp = 'g++' # '$CPP'
-ar = 'ar' # '$AR'
-nm = 'nm' # '$NM'
+c = '${CC:-cc}' # '$CC'
+cpp = '${CPP:-g++}' # '$CPP'
+ar = '${AR:-ar}' # '$AR'
+nm = 'n${NM:-nm}' # '$NM'
 strip = 'strip' # '$STRIP'
 pkg-config = 'pkg-config' # '$PKGCFG'
 
@@ -193,7 +193,7 @@ cpu = '$ARCH'
 endian = '$endian'
 EOF
   rm -rf $bld_dir; mkdir -p $bld_dir
-  meson setup $bld_dir --prefix=$path --cross-file cross.txt
+  meson setup $bld_dir --prefix=$path --cross-file musl-cross.txt
   ninja -j$ncpu -C $bld_dir install
   cd ..
   set +e

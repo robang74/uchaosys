@@ -245,6 +245,7 @@ $(OUTPUT)/.done: | $(SDIR)/.done
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl toolchain -j$(NCPU)
 	$(MAKELNX) HOSTCC=$(HOSTCC) -C musl install-toolchain DESTDIR=$(ODIR) -j$(NCPU)
 	make pkgconfig
+	ln -sf ./ $(OUTPUT)/usr
 	test -L   $(OUTPUT)/$(ARCH)-linux-musl || \
 	  cp -arf $(OUTPUT)/$(ARCH)-linux-musl/* $(OUTPUT) ||:
 	rm  -rf   $(OUTPUT)/$(ARCH)-linux-musl

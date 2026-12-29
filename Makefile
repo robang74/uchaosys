@@ -192,6 +192,10 @@ updateprnd: | .sync
 	@$(call print_start,"","")
 	@$(call subrepo_update,pracrand,devel,prnd)
 
+updateslrp: | .sync
+	@$(call print_start,"","")
+	@$(call subrepo_update,libslirp,v4.9.4,qemu/slirp)
+
 .defcfg: | .sync
 	@$(call print_start,"","")
 	rm -f $(KDIR)/.hdrs $(SDIR)/.done

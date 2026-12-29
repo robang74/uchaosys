@@ -156,7 +156,7 @@ Moreover, using extreme qemu parameters settings, it is possible testing the sys
 
 ### Quick Start
 
-- Reference building OS: Ubuntu 22.04 LTS
+- Reference building OS: Ubuntu 24.04 LTS (v0.7.5+)
 - Update OS range: since 1st commit to the last one
 
 > [!WARNING]
